@@ -107,7 +107,7 @@ class Uri implements UriInterface
         return $this->host;
     }
 
-    public function getPort():  int|null
+    public function getPort(): ?int
     {
         return $this->port;
     }
@@ -195,6 +195,10 @@ class Uri implements UriInterface
     {
         if (!\is_string($host)) {
             throw new \InvalidArgumentException('Host must be a string');
+        }
+
+        if (1 === \preg_match('/[\x00-\x1F\x7F]/', $host)) {
+            throw new \InvalidArgumentException('Host must not contain control characters');
         }
 
         if ($this->host === $host = \strtr($host, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')) {
@@ -317,7 +321,7 @@ class Uri implements UriInterface
         return !isset(self::SCHEMES[$scheme]) || $port !== self::SCHEMES[$scheme];
     }
 
-    private function filterPort($port):  int|null
+    private function filterPort($port): ?int
     {
         if (null === $port) {
             return null;

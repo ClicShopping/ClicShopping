@@ -16,6 +16,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 use Symfony\Contracts\HttpClient\ResponseStreamInterface;
 use Symfony\Contracts\Service\ResetInterface;
+use Symfony\Contracts\Service\ShutdownInterface;
 
 /**
  * Auto-configure the default options based on the requested URL.
@@ -46,6 +47,30 @@ class ScopingHttpClient implements HttpClientInterface, ResetInterface
         $regexp ??= preg_quote(self::removeUserinfo(implode('', self::resolveUrl(self::parseUrl('.'), self::parseUrl($baseUri)))));
 
         $defaultOptions['base_uri'] = $baseUri;
+
+        return new self($client, [$regexp => $defaultOptions], $regexp);
+    }
+
+    /**
+     * Builds a client scoped to several base URIs, the first one being the default.
+     *
+     * The scope matches all of them, so the options keep applying whichever one a request
+     * is resolved against, for instance when RetryableHttpClient rotates them.
+     *
+     * @param non-empty-list<string> $baseUris
+     */
+    public static function forBaseUris(HttpClientInterface $client, array $baseUris, array $defaultOptions = [], ?string $regexp = null): self
+    {
+        if (!$baseUris) {
+            throw new InvalidArgumentException('At least one base URI must be provided.');
+        }
+
+        $regexp ??= implode('|', array_map(
+            static fn (string $baseUri) => preg_quote(self::removeUserinfo(implode('', self::resolveUrl(self::parseUrl('.'), self::parseUrl($baseUri))))),
+            $baseUris,
+        ));
+
+        $defaultOptions['base_uri'] = $baseUris[0];
 
         return new self($client, [$regexp => $defaultOptions], $regexp);
     }
@@ -106,9 +131,14 @@ class ScopingHttpClient implements HttpClientInterface, ResetInterface
         return $this->client->stream($responses, $timeout);
     }
 
-    public function reset(): void
+    /**
+     * @param bool $shutdown Whether the client is being shut down
+     */
+    public function reset(/* bool $shutdown = false */): void
     {
-        if ($this->client instanceof ResetInterface) {
+        if ($this->client instanceof ShutdownInterface) {
+            $this->client->reset(...\func_get_args());
+        } elseif ($this->client instanceof ResetInterface) {
             $this->client->reset();
         }
     }

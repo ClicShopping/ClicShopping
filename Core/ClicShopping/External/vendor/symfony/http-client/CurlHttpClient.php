@@ -22,7 +22,7 @@ use Symfony\Component\HttpClient\Response\ResponseStream;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 use Symfony\Contracts\HttpClient\ResponseStreamInterface;
-use Symfony\Contracts\Service\ResetInterface;
+use Symfony\Contracts\Service\ShutdownInterface;
 
 /**
  * A performant implementation of the HttpClientInterface contracts based on the curl extension.
@@ -32,7 +32,7 @@ use Symfony\Contracts\Service\ResetInterface;
  *
  * @author Nicolas Grekas <p@tchwork.com>
  */
-final class CurlHttpClient implements HttpClientInterface, LoggerAwareInterface, ResetInterface
+final class CurlHttpClient implements HttpClientInterface, LoggerAwareInterface, ShutdownInterface
 {
     use HttpClientTrait;
 
@@ -142,7 +142,7 @@ final class CurlHttpClient implements HttpClientInterface, LoggerAwareInterface,
             // CURL_HTTP_VERSION_3 falls back to older versions since curl 7.88, which added CURL_HTTP_VERSION_3ONLY
             $curlopts[\CURLOPT_HTTP_VERSION] = \CURL_HTTP_VERSION_3;
         } elseif (\defined('CURL_VERSION_HTTP2') && (\CURL_VERSION_HTTP2 & CurlClientState::$curlVersion['features']) && ('https:' === $scheme || 2.0 === (float) $options['http_version'])) {
-            $curlopts[\CURLOPT_HTTP_VERSION] = \CURL_HTTP_VERSION_2_0;
+            $curlopts[\CURLOPT_HTTP_VERSION] = 2.0 === (float) $options['http_version'] ? \CURL_HTTP_VERSION_2_PRIOR_KNOWLEDGE : \CURL_HTTP_VERSION_2_0;
         }
 
         $ntlmOriginKey = null;
@@ -372,9 +372,9 @@ final class CurlHttpClient implements HttpClientInterface, LoggerAwareInterface,
         return new ResponseStream(CurlResponse::stream($responses, $timeout));
     }
 
-    public function reset(): void
+    public function reset(bool $shutdown = false): void
     {
-        $this->multi->reset();
+        $this->multi->reset($shutdown);
     }
 
     /**

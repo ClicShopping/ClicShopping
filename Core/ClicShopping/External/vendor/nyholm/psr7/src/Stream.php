@@ -139,7 +139,7 @@ class Stream implements StreamInterface
         return $this->uri;
     }
 
-    public function getSize():  int|null
+    public function getSize(): ?int
     {
         if (null !== $this->size) {
             return $this->size;

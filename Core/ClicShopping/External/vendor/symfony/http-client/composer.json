@@ -26,17 +26,21 @@
         "psr/log": "^1|^2|^3",
         "symfony/deprecation-contracts": "^2.5|^3.0",
         "symfony/http-client-contracts": "^3.7",
-        "symfony/service-contracts": "^2.5|^3"
+        "symfony/service-contracts": "^3.8.1"
     },
     "require-dev": {
+        "amphp/dns": "^2.1.2",
         "amphp/http-client": "^5.3.2",
         "amphp/http-tunnel": "^2.0",
+        "amphp/socket": "^2.3.1",
         "guzzlehttp/guzzle": "^7.10|^8.0",
         "nyholm/psr7": "^1.0",
         "php-http/httplug": "^1.0|^2.0",
         "psr/http-client": "^1.0",
-        "symfony/dependency-injection": "^7.4|^8.0",
+        "symfony/config": "^8.2",
+        "symfony/dependency-injection": "^8.2",
         "symfony/cache": "^7.4|^8.0",
+        "symfony/clock": "^7.4|^8.0",
         "symfony/http-foundation": "^7.4.23|^8.1.11",
         "symfony/http-kernel": "^7.4|^8.0",
         "symfony/messenger": "^7.4|^8.0",
@@ -46,7 +50,9 @@
     },
     "conflict": {
         "amphp/amp": "<3.0.1",
-        "php-http/discovery": "<1.15"
+        "php-http/discovery": "<1.15",
+        "symfony/config": "<8.2",
+        "symfony/dependency-injection": "<8.2"
     },
     "autoload": {
         "psr-4": { "Symfony\\Component\\HttpClient\\": "" },

@@ -32,6 +32,8 @@ final class CurlResponse implements ResponseInterface, StreamableInterface
     }
     use TransportResponseTrait;
 
+    private const MAX_PENDING_SIZE = 1048576;
+
     /**
      * @var resource|null
      */
@@ -78,21 +80,24 @@ final class CurlResponse implements ResponseInterface, StreamableInterface
         $this->info['original_url'] = $originalUrl ?? $this->info['url'] ?? curl_getinfo($ch, \CURLINFO_EFFECTIVE_URL);
         $info = &$this->info;
         $headers = &$this->headers;
+        $trailers = &$this->trailers;
         $debugBuffer = $this->debugBuffer;
+        $pendingSize = &$this->pendingSize;
 
         if (!$info['response_headers']) {
             // Used to keep track of what we're waiting for
             curl_setopt($ch, \CURLOPT_PRIVATE, \in_array($method, ['GET', 'HEAD', 'OPTIONS', 'TRACE', 'QUERY'], true) && 1.0 < (float) ($options['http_version'] ?? 1.1) ? 'H2' : 'H0'); // H = headers + retry counter
         }
 
-        curl_setopt($ch, \CURLOPT_HEADERFUNCTION, static function ($ch, string $data) use (&$info, &$headers, $options, $multi, $id, &$location, $resolveRedirect, $logger): int {
-            return self::parseHeaderLine($ch, $data, $info, $headers, $options, $multi, $id, $location, $resolveRedirect, $logger);
+        curl_setopt($ch, \CURLOPT_HEADERFUNCTION, static function ($ch, string $data) use (&$info, &$headers, &$trailers, $options, $multi, $id, &$location, $resolveRedirect, $logger): int {
+            return self::parseHeaderLine($ch, $data, $info, $headers, $trailers, $options, $multi, $id, $location, $resolveRedirect, $logger);
         });
 
         if (null === $options) {
             // Pushed response: buffer until requested
-            curl_setopt($ch, \CURLOPT_WRITEFUNCTION, static function ($ch, string $data) use ($multi, $id): int {
+            curl_setopt($ch, \CURLOPT_WRITEFUNCTION, static function ($ch, string $data) use ($multi, $id, &$pendingSize): int {
                 $multi->handlesActivity[$id][] = $data;
+                $pendingSize += \strlen($data);
                 curl_pause($ch, \CURLPAUSE_RECV);
 
                 return \strlen($data);
@@ -118,7 +123,7 @@ final class CurlResponse implements ResponseInterface, StreamableInterface
             } else {
                 $pauseExpiry = min($pauseExpiry, hrtime(true) / 1E9);
                 unset($multi->pauseExpiries[(int) $ch]);
-                curl_pause($ch, \CURLPAUSE_CONT);
+                curl_pause($ch, isset($multi->pausedHandles[(int) $ch]) ? \CURLPAUSE_RECV : \CURLPAUSE_CONT);
                 curl_multi_add_handle($multi->handle, $ch);
             }
         };
@@ -153,7 +158,7 @@ final class CurlResponse implements ResponseInterface, StreamableInterface
         }
 
         $checkProtocol = true;
-        curl_setopt($ch, \CURLOPT_WRITEFUNCTION, static function ($ch, string $data) use ($multi, $id, &$checkProtocol): int {
+        curl_setopt($ch, \CURLOPT_WRITEFUNCTION, static function ($ch, string $data) use ($multi, $id, &$checkProtocol, &$pendingSize): int {
             if ($checkProtocol) {
                 if ('H' === (curl_getinfo($ch, \CURLINFO_PRIVATE)[0] ?? null)) {
                     $multi->handlesActivity[$id][] = null;
@@ -165,7 +170,14 @@ final class CurlResponse implements ResponseInterface, StreamableInterface
                 $checkProtocol = false;
             }
 
+            if ($pendingSize >= self::MAX_PENDING_SIZE && isset($multi->streamingResponses[$id])) {
+                $multi->pausedHandles[$id] = $ch;
+
+                return \CURL_WRITEFUNC_PAUSE;
+            }
+
             $multi->handlesActivity[$id][] = $data;
+            $pendingSize += \strlen($data);
 
             return \strlen($data);
         });
@@ -183,7 +195,7 @@ final class CurlResponse implements ResponseInterface, StreamableInterface
 
         // Decorators call __destruct() on responses that can still be read (e.g. through toStream()), so the canary closes the debug buffer
         $this->canary = new Canary(static function () use ($ch, $multi, $id, &$info, $debugBuffer) {
-            unset($multi->pauseExpiries[$id], $multi->openHandles[$id], $multi->handlesActivity[$id]);
+            unset($multi->pauseExpiries[$id], $multi->pausedHandles[$id], $multi->openHandles[$id], $multi->handlesActivity[$id], $multi->streamingResponses[$id]);
             curl_setopt($ch, \CURLOPT_PRIVATE, '_0');
             $multi->handlesToRemove[$id] = $ch;
 
@@ -309,6 +321,19 @@ final class CurlResponse implements ResponseInterface, StreamableInterface
 
         try {
             $multi->performing = true;
+            $responses ??= [];
+            // Pausing unread responses can block queued requests when every connection is busy.
+            if (\count($responses) !== \count($multi->streamingResponses) || (1 === \count($responses) ? !isset($multi->streamingResponses[array_key_first($responses)]) : array_diff_key($responses, $multi->streamingResponses))) {
+                $multi->streamingResponses = array_fill_keys(array_keys($responses), true);
+            }
+
+            foreach ($multi->pausedHandles as $id => $ch) {
+                if ((!($multi->handlesActivity[$id] ?? []) || !isset($multi->streamingResponses[$id])) && !isset($multi->pauseExpiries[$id])) {
+                    unset($multi->pausedHandles[$id]);
+                    curl_pause($ch, \CURLPAUSE_CONT);
+                }
+            }
+
             ++$multi->execCounter;
             $active = 0;
             while (\CURLM_CALL_MULTI_PERFORM === ($err = curl_multi_exec($multi->handle, $active))) {
@@ -379,7 +404,7 @@ final class CurlResponse implements ResponseInterface, StreamableInterface
                 }
 
                 unset($multi->pauseExpiries[$id]);
-                curl_pause($multi->openHandles[$id][0], \CURLPAUSE_CONT);
+                curl_pause($multi->openHandles[$id][0], isset($multi->pausedHandles[$id]) ? \CURLPAUSE_RECV : \CURLPAUSE_CONT);
                 curl_multi_add_handle($multi->handle, $multi->openHandles[$id][0]);
             }
         }
@@ -406,7 +431,7 @@ final class CurlResponse implements ResponseInterface, StreamableInterface
      *
      * @param-immediately-invoked-callable $resolveRedirect
      */
-    private static function parseHeaderLine($ch, string $data, array &$info, array &$headers, ?array $options, CurlClientState $multi, int $id, ?string &$location, ?callable $resolveRedirect, ?LoggerInterface $logger): int
+    private static function parseHeaderLine($ch, string $data, array &$info, array &$headers, array &$trailers, ?array $options, CurlClientState $multi, int $id, ?string &$location, ?callable $resolveRedirect, ?LoggerInterface $logger): int
     {
         if (!str_ends_with($data, "\r\n")) {
             return 0;
@@ -415,7 +440,12 @@ final class CurlResponse implements ResponseInterface, StreamableInterface
         $waitFor = @curl_getinfo($ch, \CURLINFO_PRIVATE) ?: '_0';
 
         if ('H' !== $waitFor[0]) {
-            return \strlen($data); // Ignore HTTP trailers
+            // Header lines received after the body are trailer fields
+            if ('C' === $waitFor[0] && false !== $i = strpos($data, ':')) {
+                $trailers[strtolower(trim(substr($data, 0, $i)))][] = trim(substr($data, $i + 1));
+            }
+
+            return \strlen($data);
         }
 
         $statusCode = curl_getinfo($ch, \CURLINFO_RESPONSE_CODE);
@@ -463,10 +493,7 @@ final class CurlResponse implements ResponseInterface, StreamableInterface
         $info['redirect_url'] = null;
 
         if (300 <= $statusCode && $statusCode < 400 && null !== $location && null !== $options) {
-            if ($noContent = 303 === $statusCode || ('POST' === $info['http_method'] && \in_array($statusCode, [301, 302], true))) {
-                $info['http_method'] = 'HEAD' === $info['http_method'] ? 'HEAD' : 'GET';
-                curl_setopt($ch, \CURLOPT_CUSTOMREQUEST, $info['http_method']);
-            }
+            $noContent = 303 === $statusCode || ('POST' === $info['http_method'] && \in_array($statusCode, [301, 302], true));
 
             try {
                 $info['redirect_url'] = $resolveRedirect($ch, $location, $noContent);
@@ -478,10 +505,13 @@ final class CurlResponse implements ResponseInterface, StreamableInterface
                 return 0;
             }
 
-            if (null === $info['redirect_url']) {
+            if (null === $info['redirect_url'] || (str_starts_with($info['redirect_url'], 'http:') && str_starts_with(curl_getinfo($ch, \CURLINFO_EFFECTIVE_URL), 'https:'))) {
                 $options['max_redirects'] = curl_getinfo($ch, \CURLINFO_REDIRECT_COUNT);
                 curl_setopt($ch, \CURLOPT_FOLLOWLOCATION, false);
                 curl_setopt($ch, \CURLOPT_MAXREDIRS, $options['max_redirects']);
+            } elseif ($noContent) {
+                $info['http_method'] = 'HEAD' === $info['http_method'] ? 'HEAD' : 'GET';
+                curl_setopt($ch, \CURLOPT_CUSTOMREQUEST, $info['http_method']);
             }
         }
 
@@ -493,6 +523,7 @@ final class CurlResponse implements ResponseInterface, StreamableInterface
 
             if ('HEAD' === $info['http_method'] || \in_array($statusCode, [204, 304], true)) {
                 $waitFor = '_0'; // no content expected
+                $info['trailers'] = [];
                 $multi->handlesActivity[$id][] = null;
                 $multi->handlesActivity[$id][] = null;
             } else {

@@ -13,6 +13,7 @@ namespace Symfony\Component\Console\ArgumentResolver\ValueResolver;
 
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\Option;
+use Symfony\Component\Console\Attribute\Reflection\DocBlockTypeResolver;
 use Symfony\Component\Console\Attribute\Reflection\ReflectionMember;
 use Symfony\Component\Console\Exception\InvalidArgumentException;
 use Symfony\Component\Console\Exception\InvalidOptionException;
@@ -30,35 +31,59 @@ final class BackedEnumValueResolver implements ValueResolverInterface
     public function resolve(string $argumentName, InputInterface $input, ReflectionMember $member): iterable
     {
         if ($argument = Argument::tryFrom($member->getMember())) {
-            if (!is_subclass_of($argument->typeName, \BackedEnum::class)) {
+            if (null === $class = self::getBackedEnumClass($typeName = $argument->typeName, $member)) {
                 return [];
             }
 
             $value = $input->getArgument($argument->name);
-
-            return $member->isVariadic() ? array_map(fn ($value) => $this->resolveArgument($argument, $value), (array) $value) : [$this->resolveArgument($argument, $value)];
-        }
-
-        if ($option = Option::tryFrom($member->getMember())) {
-            if (!is_subclass_of($option->typeName, \BackedEnum::class)) {
+            $resolve = fn ($value) => $this->resolveArgument($argument, $class, $value);
+        } elseif ($option = Option::tryFrom($member->getMember())) {
+            if (null === $class = self::getBackedEnumClass($typeName = $option->typeName, $member)) {
                 return [];
             }
 
             $value = $input->getOption($option->name);
+            $resolve = fn ($value) => $this->resolveOption($option, $class, $value);
 
-            return $member->isVariadic() ? array_map(fn ($value) => $this->resolveOption($option, $value), (array) $value) : [$this->resolveOption($option, $value)];
+            if ('array' === $typeName && $option->allowNull && [] === $value) {
+                return [null];
+            }
+        } else {
+            return [];
         }
 
-        return [];
+        if ($member->isVariadic()) {
+            return array_map($resolve, (array) $value);
+        }
+
+        if ('array' === $typeName) {
+            return [null === $value ? null : array_map($resolve, (array) $value)];
+        }
+
+        return [$resolve($value)];
     }
 
-    private function resolveArgument(Argument $argument, mixed $value): ?\BackedEnum
+    /**
+     * Returns the backed enum a member is typed with, or the one its PHPDoc narrows an "array" member to.
+     *
+     * @return class-string<\BackedEnum>|null
+     */
+    private static function getBackedEnumClass(string $typeName, ReflectionMember $member): ?string
+    {
+        if ('array' === $typeName) {
+            $typeName = DocBlockTypeResolver::resolveArrayItemClass($member->getMember());
+        }
+
+        return null !== $typeName && is_subclass_of($typeName, \BackedEnum::class) ? $typeName : null;
+    }
+
+    private function resolveArgument(Argument $argument, string $class, mixed $value): ?\BackedEnum
     {
         if (null === $value) {
             return null;
         }
 
-        if ($value instanceof $argument->typeName) {
+        if ($value instanceof $class) {
             return $value;
         }
 
@@ -67,7 +92,7 @@ final class BackedEnumValueResolver implements ValueResolverInterface
         }
 
         try {
-            $enum = $argument->typeName::tryFrom($value);
+            $enum = $class::tryFrom($value);
         } catch (\TypeError) {
             $enum = null;
         }
@@ -75,13 +100,13 @@ final class BackedEnumValueResolver implements ValueResolverInterface
         return $enum ?? throw InvalidArgumentException::fromEnumValue($argument->name, $value, $argument->suggestedValues);
     }
 
-    private function resolveOption(Option $option, mixed $value): ?\BackedEnum
+    private function resolveOption(Option $option, string $class, mixed $value): ?\BackedEnum
     {
         if (null === $value) {
             return null;
         }
 
-        if ($value instanceof $option->typeName) {
+        if ($value instanceof $class) {
             return $value;
         }
 
@@ -90,7 +115,7 @@ final class BackedEnumValueResolver implements ValueResolverInterface
         }
 
         try {
-            $enum = $option->typeName::tryFrom($value);
+            $enum = $class::tryFrom($value);
         } catch (\TypeError) {
             $enum = null;
         }

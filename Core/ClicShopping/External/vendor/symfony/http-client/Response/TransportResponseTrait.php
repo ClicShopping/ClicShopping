@@ -45,8 +45,16 @@ trait TransportResponseTrait
     private ?float $timeout = 0;
     private \InflateContext|bool|null $inflate = null;
     private ?array $finalInfo = null;
+
+    /**
+     * Trailer fields collected by the transport, published as the "trailers" info once the response completes.
+     *
+     * @var array<string, list<string>>
+     */
+    private array $trailers = [];
     private ?LoggerInterface $logger = null;
     private bool $didTimeout = false;
+    private int $pendingSize = 0;
     private float $pauseExpiry = 0.0;
     private float $maxDurationExpiry = 0.0;
 
@@ -86,6 +94,7 @@ trait TransportResponseTrait
     {
         $this->canary->cancel();
         $this->inflate = null;
+        $this->pendingSize = 0;
     }
 
     /**
@@ -215,6 +224,10 @@ trait TransportResponseTrait
 
                     while ($multi->handlesActivity[$j] ?? false) {
                         if (\is_string($chunk = array_shift($multi->handlesActivity[$j]))) {
+                            if ($response->pendingSize) {
+                                $response->pendingSize -= \strlen($chunk);
+                            }
+
                             if (null !== $response->inflate && false === $chunk = @inflate_add($response->inflate, $chunk)) {
                                 $multi->handlesActivity[$j] = [null, new TransportException(\sprintf('Error while processing content unencoding for "%s".', $response->getInfo('url')))];
                                 continue;
@@ -246,6 +259,7 @@ trait TransportResponseTrait
                                     $response->content = fopen('php://memory', 'w+');
                                 }
 
+                                $response->info['trailers'] ??= $response->trailers;
                                 $chunk = new LastChunk($response->offset);
                             }
                         } elseif ($chunk instanceof ErrorChunk) {
