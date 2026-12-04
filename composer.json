@@ -13,20 +13,20 @@
         "nyholm/psr7": "^1.8",
         "ext-xml": "*",
         "phpxmlrpc/phpxmlrpc": "^4.11",
-        "doctrine/migrations": "^3.9",
         "php-http/discovery": "^1.20",
         "stymiee/email-validator": "^2.1",
         "amnuts/opcache-gui": "^3.6",
-        "doctrine/orm": "^3.6",
-        "symfony/cache": "^8.0",
-        "symfony/http-client": "^8.0",
         "mattketmo/email-checker": "^3.0",
         "setasign/fpdf": "^1.9",
-        "guzzlehttp/guzzle": "^7.15",
         "stolt/llms-txt-php": "^3.5",
-        "theodo-group/llphant": "^1.0",
-        "phpmailer/phpmailer": "^7.2",
-        "stripe/stripe-php": "^23.0"
+        "stripe/stripe-php": "^23.0",
+        "phpmailer/phpmailer": "^7.4",
+        "symfony/http-client": "^8.2",
+        "doctrine/migrations": "^3.10",
+        "doctrine/orm": "^3.8",
+        "guzzlehttp/guzzle": "^7.17",
+        "theodo-group/llphant": "^1.10",
+        "symfony/cache": "^8.2"
     },
     "require-dev": {
         "roave/security-advisories": "dev-latest"

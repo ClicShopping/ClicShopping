@@ -3,7 +3,7 @@
         'name' => '__root__',
         'pretty_version' => 'dev-master',
         'version' => 'dev-master',
-        'reference' => '8128fb54c601cf5b8a065fc46d217e16c14c455f',
+        'reference' => '7da1edb3ce41119dc2dce24c11708dfaea486cbc',
         'type' => 'library',
         'install_path' => __DIR__ . '/../../../../../',
         'aliases' => array(),
@@ -13,7 +13,7 @@
         '__root__' => array(
             'pretty_version' => 'dev-master',
             'version' => 'dev-master',
-            'reference' => '8128fb54c601cf5b8a065fc46d217e16c14c455f',
+            'reference' => '7da1edb3ce41119dc2dce24c11708dfaea486cbc',
             'type' => 'library',
             'install_path' => __DIR__ . '/../../../../../',
             'aliases' => array(),
@@ -218,9 +218,9 @@
             'dev_requirement' => false,
         ),
         'phpmailer/phpmailer' => array(
-            'pretty_version' => 'v7.3.0',
-            'version' => '7.3.0.0',
-            'reference' => 'd99b27ac13b658d8e3639b112f9153d57a57a552',
+            'pretty_version' => 'v7.4.1',
+            'version' => '7.4.1.0',
+            'reference' => '4ddb1d8485a4216f8a97beaf185361669c619dc2',
             'type' => 'library',
             'install_path' => __DIR__ . '/../phpmailer/phpmailer',
             'aliases' => array(),
@@ -358,7 +358,7 @@
         'roave/security-advisories' => array(
             'pretty_version' => 'dev-latest',
             'version' => 'dev-latest',
-            'reference' => '16bac38451fd9ef3e4836e626b924f48f3c425f9',
+            'reference' => '4da891f8785c365e6682136f3b8df26bf9bbb737',
             'type' => 'metapackage',
             'install_path' => null,
             'aliases' => array(
