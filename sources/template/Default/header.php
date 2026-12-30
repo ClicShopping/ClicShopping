@@ -11,7 +11,7 @@ use ClicShopping\OM\Registry;
 
 $CLICSHOPPING_Hooks = Registry::get('Hooks');
 $CLICSHOPPING_Template = Registry::get('Template');
-$CLICSHOPPING_Customer = Registry::get('Customer');
+$customerLoggedOn = Registry::exists('Customer') && Registry::get('Customer')->isLoggedOn();
 ?>
 <!DOCTYPE html>
 <html <?php echo CLICSHOPPING::getDef('html_params'); ?>>
@@ -32,7 +32,7 @@ $CLICSHOPPING_Customer = Registry::get('Customer');
   <div class="bodyWrapper" id="bodyWrapper">
     <header class="page-header" id="pageHeader">
       <?php
-      if (MODE_VENTE_PRIVEE == 'false' || (MODE_VENTE_PRIVEE == 'true' && $CLICSHOPPING_Customer->isLoggedOn())) {
+      if (MODE_VENTE_PRIVEE == 'false' || (MODE_VENTE_PRIVEE == 'true' && $customerLoggedOn)) {
         echo $CLICSHOPPING_Template->getBlocks('modules_header');
       }
       ?>

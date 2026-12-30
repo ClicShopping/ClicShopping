@@ -85,8 +85,8 @@ entry_first_name_error = Votre prenom doit contenir un minimum de {{min_length}}
 entry_first_name_error_pro = Votre prenom doit contenir un minimum de {{min_length}} caracteres.
 entry_last_name_error = Votre nom doit contenir un minimum de {{min_length}} caracteres.
 entry_last_name_error_pro = Votre nom doit contenir un minimum de {{min_length}} caracteres.
-entry_date_of_birth_error = Votre date de naissance doit avoir ce format : JJ/MM/AAAA (exemple : 21/08/2001)
-entry_date_of_birth_error_pro = Votre date de naissance doit avoir ce format : JJ/MM/AAAA (exemple : 21/08/2001)
+entry_date_of_birth_error = Votre date de naissance doit être une date passée, à ce format : JJ/MM/AAAA (exemple : 21/08/2001)
+entry_date_of_birth_error_pro = Votre date de naissance doit être une date passée, à ce format : JJ/MM/AAAA (exemple : 21/08/2001)
 entry_email_address_error = Votre adress email n'est pas correcte.
 entry_email_address_confirm_not_matching = L'email de confirmation ne correspond pas votre email
 entry_email_address_error_pro = Votre adresse email doit contenir un minimum de {{min_length}} caracteres.
@@ -115,7 +115,7 @@ entry_state_error_not_existing = Vous devez insérrer un département existant
 entry_country_error = Veuillez choisir un pays à partir de la liste déroulante.
 entry_country_error_pro = Veuillez choisir un pays à partir de la liste déroulante.
 entry_telephone_number_error = Votre numero de telephone doit contenir un minimum de {{min_length}} caracteres.
-entry_telephone_number_error_pro = Votre numero de telephone doit contenir un minimum de {{min_length}}caracteres.
+entry_telephone_number_error_pro = Votre numero de telephone doit contenir un minimum de {{min_length}} caracteres.
 entry_cellular_phone_number_error = Votre numero de telephone portable doit contenir un minimum de {{min_length}} caracteres.
 entry_cellular_phone_number_error_pro = Votre numero de telephone portable doit contenir un minimum de {{min_length}} caracteres.
 entry_phone_dgrp = Votre numéro de téléphone portable est important pour que l'on puisse vous contacter ultérieurement (problème payment, expédition ...)
@@ -237,6 +237,7 @@ module_order_total_discount_coupon_display_file = Coupon remise [code] appliqué
 
 entry_discount_coupon_min_quantity_error = Le nombre minimum de produits requis pour ce coupon est de  {{discount_min_price_error}}
 entry_discount_coupon_exclusion_error = Tout ou une partie de vos produits selectionnes sont exclues de la promotion permise par le coupon
+entry_discount_coupon_group_error = Ce coupon est réservé à un autre groupe de clients.
 entry_discount_coupon = Code du coupon :
 
 table_heading_image =
@@ -319,3 +320,11 @@ text_install =
    <div> - Pour de plus amples informations, veuillez consulter notre : <a href="https://www.clicshopping.org/marketplace/index.php?Blog&Categories" target="_blank" rel="noopener">blog</a></div>
 
 success_account_updated = Mise à jour effectuée.
+error_destination_does_not_exist = Erreur : le chemin cible n'existe pas.
+error_destination_not_writeable = Erreur : Impossible d'écrire dans le répertoire cible.
+error_file_empty = Erreur : Le fichier est vide ou n'a pas de contenu.
+error_file_mime_type_invalid = Erreur : La validation du type de fichier a échoué - incompatibilité de type MIME détectée.
+error_file_not_saved = Erreur : fichier transférer non sauvegardé.
+error_file_signature_invalid = Erreur : La validation de la signature du fichier a échoué - le fichier peut être corrompu ou déguisé.
+error_file_too_large = Erreur : Le fichier est trop volumineux.
+error_filetype_not_allowed = Erreur : type de fichier transféré non-permis.

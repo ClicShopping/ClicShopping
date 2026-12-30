@@ -119,6 +119,9 @@ class XMLParser
         'xmlrpc_reject_invalid_values' => false
     );
 
+    /** @var int supported values: 0 (php), 1 (xmlrpc), -1 (epi) */
+    protected $currentReturnType = 1;
+
     /**
      * @param array $options integer keys: options passed to the inner xml parser
      *                       string keys:
@@ -237,18 +240,23 @@ class XMLParser
         // always set this, in case someone tries to disable it via options...
         xml_parser_set_option($parser, XML_OPTION_CASE_FOLDING, 1);
 
+    /// @todo explore interaction of RETURN_EPIVALS with options xmlrpc_null_extension, xmlrpc_return_datetimes and xmlrpc_reject_invalid_values
+    ///       If there are cases which do not make sense, give a warning and reset the options
+
         switch ($returnType) {
             case self::RETURN_PHP:
-                xml_set_element_handler($parser, array($this, 'xmlrpc_se'), array($this, 'xmlrpc_ee_fast'));
+                $this->currentReturnType = 0;
                 break;
             case self::RETURN_EPIVALS:
-                xml_set_element_handler($parser, array($this, 'xmlrpc_se'), array($this, 'xmlrpc_ee_epi'));
+                $this->currentReturnType = -1;
                 break;
             /// @todo log an error / throw / error-out on unsupported return type
             case XMLParser::RETURN_XMLRPCVALS:
             default:
-                xml_set_element_handler($parser, array($this, 'xmlrpc_se'), array($this, 'xmlrpc_ee'));
+                $this->currentReturnType = 1;
         }
+
+        xml_set_element_handler($parser, array($this, 'xmlrpc_se'), array($this, 'xmlrpc_ee'));
 
         xml_set_character_data_handler($parser, array($this, 'xmlrpc_cd'));
         xml_set_default_handler($parser, array($this, 'xmlrpc_dh'));
@@ -293,6 +301,16 @@ class XMLParser
         }
 
         return $this->_xh;
+    }
+
+    /**
+     * @param int $returnType supported values: 0 (php), 1 (xmlrpc), -1 (epi)
+     * @return void
+     */
+    public function setCurrentReturnType($returnType)
+    {
+        /// @todo log an error / throw on unsupported return type (subclasses will have to override this)
+        $this->currentReturnType = $returnType;
     }
 
     /**
@@ -494,17 +512,23 @@ class XMLParser
      *
      * @param resource $parser
      * @param string $name
-     * @param int $rebuildXmlrpcvals >1 for rebuilding xmlrpcvals, 0 for rebuilding php values, -1 for xmlrpc-extension compatibility
+     * @param int $rebuildXmlrpcvals 1 for forcing rebuilding xmlrpcvals, 0 for rebuilding php values, -1 for xmlrpc-extension
+     *                               compatibility. The default value of 2 is used to indicate 'use the current return type',
+     *                               which gets set in self::parse()
      * @return void
      * @throws \Exception this can happen if a callback function is set and it does throw (i.e. we do not catch exceptions)
      *
      * @todo optimization creep: throw when setting $this->_xh['isf'] > 1, to completely avoid further xml parsing
      *       and remove the checking for $this->_xh['isf'] >= 2 everywhere
      */
-    public function xmlrpc_ee($parser, $name, $rebuildXmlrpcvals = 1)
+    public function xmlrpc_ee($parser, $name, $rebuildXmlrpcvals = 2)
     {
         if ($this->_xh['isf'] >= 2) {
             return;
+        }
+
+        if ($rebuildXmlrpcvals === 2) {
+            $rebuildXmlrpcvals = $this->currentReturnType;
         }
 
         // push this element name from stack
@@ -646,13 +670,15 @@ class XMLParser
                         $this->_xh['value'] = new \DateTime($this->_xh['ac']);
 
                     // the default regex used to validate the date string a few lines above should make this case impossible,
-                    // but one never knows...
+                    // but 1) it validates "feb 30", and 2) it is not mandatory anyway...
                     } catch(\Exception $e) {
                         // what to do? We can not guarantee that a valid date can be created. We return null...
                         if (!$this->handleParsingError('invalid data received in DATETIME value. Error ' .
                             $e->getMessage(), __METHOD__)) {
                             return;
                         }
+                        /// @todo should we use null or a DateTime for the unix epoch?
+                        $this->_xh['value'] = null;
                     }
                 } else {
                     $this->_xh['value'] = $this->_xh['ac'];
@@ -793,7 +819,7 @@ class XMLParser
 
     /**
      * Used in decoding xml-rpc requests/responses without rebuilding xml-rpc Values.
-     * @internal
+     * @deprecated Equivalent functionality is now achieved via changing $this->currentReturnType
      *
      * @param resource $parser
      * @param string $name
@@ -806,7 +832,7 @@ class XMLParser
 
     /**
      * Used in decoding xml-rpc requests/responses while building xmlrpc-extension Values (plain php for all but base64 and datetime).
-     * @internal
+     * @deprecated Equivalent functionality is now achieved via changing $this->currentReturnType
      *
      * @param resource $parser
      * @param string $name

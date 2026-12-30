@@ -1,7 +1,66 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <module type="WEB_MODULE" version="4">
   <component name="NewModuleRootManager">
-    <content url="file://$MODULE_DIR$" />
+    <content url="file://$MODULE_DIR$">
+      <sourceFolder url="file://$MODULE_DIR$/Core" isTestSource="false" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/amnuts/opcache-gui" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/composer" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/daveearley/daves-email-validation-tool" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/doctrine/collections" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/doctrine/dbal" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/doctrine/deprecations" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/doctrine/event-manager" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/doctrine/inflector" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/doctrine/instantiator" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/doctrine/lexer" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/doctrine/migrations" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/doctrine/orm" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/doctrine/persistence" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/guzzlehttp/guzzle" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/guzzlehttp/promises" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/guzzlehttp/psr7" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/mattketmo/email-checker" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/nyholm/psr7" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/openai-php/client" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/php-http/discovery" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/php-http/multipart-stream-builder" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/phpmailer/phpmailer" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/phpoffice/math" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/phpoffice/phpword" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/phpxmlrpc/phpxmlrpc" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/psr/cache" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/psr/container" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/psr/http-client" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/psr/http-factory" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/psr/http-message" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/psr/log" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/ralouphie/getallheaders" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/setasign/fpdf" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/smalot/pdfparser" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/stolt/llms-txt-php" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/stripe/stripe-php" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/stymiee/email-validator" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/symfony/cache" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/symfony/cache-contracts" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/symfony/console" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/symfony/deprecation-contracts" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/symfony/http-client" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/symfony/http-client-contracts" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/symfony/polyfill-ctype" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/symfony/polyfill-deepclone" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/symfony/polyfill-intl-grapheme" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/symfony/polyfill-intl-normalizer" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/symfony/polyfill-mbstring" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/symfony/polyfill-php80" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/symfony/polyfill-php85" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/symfony/polyfill-php86" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/symfony/service-contracts" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/symfony/stopwatch" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/symfony/string" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/symfony/var-exporter" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/theodo-group/llphant" />
+      <excludeFolder url="file://$MODULE_DIR$/Core/ClicShopping/External/vendor/yethee/tiktoken" />
+    </content>
     <orderEntry type="inheritedJdk" />
     <orderEntry type="sourceFolder" forTests="false" />
   </component>

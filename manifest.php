@@ -25,7 +25,6 @@ CLICSHOPPING::initialize();
 CLICSHOPPING::loadSite('Shop');
 
 $CLICSHOPPING_Language = Registry::get('Language');
-$CLICSHOPPING_ProductsCommon = Registry::get('ProductsCommon');
 
 if (!Registry::exists('SeoShop')) {
   Registry::set('SeoShop', new SeoShop());

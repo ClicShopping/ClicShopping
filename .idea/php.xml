@@ -10,6 +10,67 @@
     <option name="highlightLevel" value="WARNING" />
     <option name="transferred" value="true" />
   </component>
+  <component name="PhpIncludePathManager">
+    <include_path>
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/mattketmo/email-checker" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/daveearley/daves-email-validation-tool" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/smalot/pdfparser" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/setasign/fpdf" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/psr/container" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/psr/http-message" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/theodo-group/llphant" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/psr/cache" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/psr/log" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/psr/http-client" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/psr/http-factory" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/phpmailer/phpmailer" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/openai-php/client" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/doctrine/collections" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/doctrine/migrations" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/doctrine/dbal" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/guzzlehttp/psr7" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/doctrine/inflector" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/guzzlehttp/promises" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/doctrine/instantiator" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/doctrine/event-manager" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/guzzlehttp/guzzle" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/doctrine/deprecations" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/doctrine/lexer" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/doctrine/persistence" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/doctrine/orm" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/symfony/console" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/phpxmlrpc/phpxmlrpc" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/stripe/stripe-php" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/symfony/string" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/symfony/polyfill-deepclone" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/symfony/deprecation-contracts" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/symfony/cache" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/symfony/polyfill-intl-normalizer" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/symfony/polyfill-php85" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/symfony/polyfill-php86" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/symfony/service-contracts" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/symfony/http-client" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/symfony/polyfill-ctype" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/symfony/polyfill-php80" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/symfony/http-client-contracts" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/symfony/cache-contracts" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/symfony/stopwatch" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/symfony/polyfill-mbstring" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/symfony/polyfill-intl-grapheme" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/stolt/llms-txt-php" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/symfony/var-exporter" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/php-http/multipart-stream-builder" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/amnuts/opcache-gui" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/yethee/tiktoken" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/php-http/discovery" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/phpoffice/math" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/phpoffice/phpword" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/nyholm/psr7" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/ralouphie/getallheaders" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/stymiee/email-validator" />
+      <path value="$PROJECT_DIR$/Core/ClicShopping/External/vendor/composer" />
+    </include_path>
+  </component>
   <component name="PhpProjectSharedConfiguration" php_language_level="8.5" />
   <component name="PhpStanOptionsConfiguration">
     <option name="transferred" value="true" />

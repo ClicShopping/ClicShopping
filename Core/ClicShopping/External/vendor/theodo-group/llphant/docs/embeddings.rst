@@ -46,6 +46,44 @@ If it's OK for you to use the default ``Document`` class, you can go this way:
 
 To create your own data reader you need to create a class that implements the ``DataReader`` interface.
 
+Reading PDF content
+-------------------
+
+When reading PDF documents with the `FileDataReader`, you can choose what library to use to extract content.
+The default is currently `SmalotTextReader`, which uses `smalot/pdfparser`. You can switch to `prinsfrank/pdfparser` by using `PrinsFrankTextReader`.
+
+To use ``PrinsFrankTextReader`` or ``MarkdownReader``, first install the optional dependency:
+
+.. code-block:: bash
+
+   composer require prinsfrank/pdfparser:^4.4
+
+Embeddings can capture more meaning if the content that's being embedded is enriched with markdown.
+We can read the content of PDFs as markdown with the `MarkdownReader`, which uses `prinsfrank/pdfparser`:
+
+.. code-block:: php
+
+   $filePath = __DIR__.'/PlacesTextFiles';
+   $reader = new FileDataReader($filePath, pdfReader: MarkdownReader::class);
+   $documents = $reader->getDocuments();
+
+Custom metadata
+---------------
+
+You can attach your own attributes to a document using the ``metadata`` array.
+They are kept on every chunk created by the ``DocumentSplitter`` and returned by the vector store with the search results.
+
+.. code-block:: php
+
+   $document = new Document();
+   $document->content = 'Paris is the capital of France';
+   $document->metadata = ['itemId' => 42, 'tags' => ['geo']];
+
+   // ... after a similarity search
+   $results[0]->metadata; // ['itemId' => 42, 'tags' => ['geo']]
+
+Metadata is stored by the AstraDB, Elasticsearch, FileSystem, Memory, Milvus, MongoDB, OpenSearch, Qdrant, Redis and Typesense vector stores.
+
 Document Splitter
 -----------------
 

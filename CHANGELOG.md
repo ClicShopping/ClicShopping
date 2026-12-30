@@ -1,3 +1,6 @@
+version4.34
+- fix / bug
+- libraries updated
 version4.33
 - fix / bug.
 - libraries updated
@@ -21,7 +24,7 @@ version4.33
   - Some AI refactorisation and improvement to solidify the code, response
   - best solidity chat response
   - Add AI ACT European Law improved
-  - graph & granularity implemented
+  - graph & granularity implemented (first approach)
   
 ---------------
 version4.32

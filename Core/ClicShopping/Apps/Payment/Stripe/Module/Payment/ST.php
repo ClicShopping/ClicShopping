@@ -32,6 +32,8 @@ use Stripe\Stripe as StripeAPI;
 
 class ST implements PaymentInterface
 {
+  public $order_status;
+
   public string $code;
   public $title;
   public $description;
@@ -264,7 +266,7 @@ class ST implements PaymentInterface
     $metadata = ['customer_id' => (int)$customer_id,
       'customer_name' => $CLICSHOPPING_Customer->getName(),
       'customer_laster_name' => $CLICSHOPPING_Customer->getLastName(),
-      'company' => HTML::output($CLICSHOPPING_Order->customer['company'])
+      'company' => $CLICSHOPPING_Order->customer['company']
     ];
 
     $i = 0;
@@ -320,10 +322,16 @@ class ST implements PaymentInterface
         'description' => $description,
         'capture_method' => $capture_method,
         'metadata' => $metadata,
-        'payment_method_types' => ['card'],
+        'allowed_payment_method_types' => ['card'],
       ];
 
-      $this->intent = PaymentIntent::create($params);
+      try {
+        $this->intent = PaymentIntent::create($params);
+      } catch (\Stripe\Exception\ApiErrorException $e) {
+        error_log('[Stripe] PaymentIntent::create: ' . $e->getMessage());
+        Registry::get('MessageStack')->add($this->app->getDef('error_stripe_payment_processing'), 'error', 'header');
+        CLICSHOPPING::redirect(null, 'Checkout&Billing');
+      }
 
       // $this->event_log($customer_id, "page create intent", json_encode($params), $this->intent);
       $stripe_payment_intent_id = $this->intent->id;
@@ -384,11 +392,11 @@ class ST implements PaymentInterface
     $content .= '<div class="card-body">';
 
 // have to create intent before loading the javascript because it needs the intent id
-    $content .= '<input type="hidden" id="intent_id" name="intent_id" value="' . HTML::output($stripe_payment_intent_id) . '" />' .
-      '<input type="hidden" id="secret" value="' . HTML::output($this->intent->client_secret) . '" />';
+    $content .= '<input type="hidden" id="intent_id" name="intent_id" value="' . HTML::outputProtected($stripe_payment_intent_id) . '" />' .
+      '<input type="hidden" id="secret" value="' . HTML::outputProtected($this->intent->client_secret) . '" />';
     $content .= '<div id="stripe_table_new_card">' .
       '<div><label for="cardholder-name" class="control-label">' . $this->app->getDef('text_stripe_credit_card_owner') . '</label>' .
-      '<div><input type="text" id="cardholder-name" class="form-control" value="' . HTML::output(trim(Hash::displayDecryptedDataText($CLICSHOPPING_Order->billing['firstname']) . ' ' . Hash::displayDecryptedDataText($CLICSHOPPING_Order->billing['lastname']))) . '" required></text></div>
+      '<div><input type="text" id="cardholder-name" class="form-control" value="' . HTML::outputProtected(trim(Hash::displayDecryptedDataText($CLICSHOPPING_Order->billing['firstname']) . ' ' . Hash::displayDecryptedDataText($CLICSHOPPING_Order->billing['lastname']))) . '" required></text></div>
                   </div>' .
       '<div class="mt-1"></div>' .
       '<div><label for="card-element" class="control-label">' . $this->app->getDef('text_stripe_credit_card_type') . '</label>' .
@@ -399,14 +407,14 @@ class ST implements PaymentInterface
     $content .= '<div id="card-errors" role="alert" class="messageStackError payment-errors"></div></div>';
     // Billing PII is stored AES-encrypted on the Order object; decrypt it before sending the
     // address to Stripe (otherwise Stripe receives the ciphertext, not the real values).
-    $content .= '<input type="hidden" id="city" value="' . HTML::output(Hash::displayDecryptedDataText($CLICSHOPPING_Order->billing['city'])) . '" />';
-    $content .= '<input type="hidden" id="line1" value="' . HTML::output(Hash::displayDecryptedDataText($CLICSHOPPING_Order->customer['street_address'])) . '" />';
-    $content .= '<input type="hidden" id="line2" value="' . HTML::output(Hash::displayDecryptedDataText($CLICSHOPPING_Order->billing['suburb'])) . '" />';
-    $content .= '<input type="hidden" id="postal_code" value="' . HTML::output(Hash::displayDecryptedDataText($CLICSHOPPING_Order->customer['postcode'])) . '" />';
-    $content .= '<input type="hidden" id="state" value="' . HTML::output($CLICSHOPPING_Address->getZoneName($CLICSHOPPING_Order->billing['country']['id'], $CLICSHOPPING_Order->billing['zone_id'], Hash::displayDecryptedDataText($CLICSHOPPING_Order->billing['state']))) . '" />';
-    $content .= '<input type="hidden" id="country" value="' . HTML::output($CLICSHOPPING_Order->billing['country']['iso_code_2']) . '" />';
-    $content .= '<input type="hidden" id="email_address" value="' . HTML::output(Hash::displayDecryptedEmail($CLICSHOPPING_Order->customer['email_address'])) . '" />';
-    $content .= '<input type="hidden" id="customer_id" value="' . HTML::output($customer_id) . '" />';
+    $content .= '<input type="hidden" id="city" value="' . HTML::outputProtected(Hash::displayDecryptedDataText($CLICSHOPPING_Order->billing['city'])) . '" />';
+    $content .= '<input type="hidden" id="line1" value="' . HTML::outputProtected(Hash::displayDecryptedDataText($CLICSHOPPING_Order->customer['street_address'])) . '" />';
+    $content .= '<input type="hidden" id="line2" value="' . HTML::outputProtected(Hash::displayDecryptedDataText($CLICSHOPPING_Order->billing['suburb'])) . '" />';
+    $content .= '<input type="hidden" id="postal_code" value="' . HTML::outputProtected(Hash::displayDecryptedDataText($CLICSHOPPING_Order->customer['postcode'])) . '" />';
+    $content .= '<input type="hidden" id="state" value="' . HTML::outputProtected($CLICSHOPPING_Address->getZoneName($CLICSHOPPING_Order->billing['country']['id'], $CLICSHOPPING_Order->billing['zone_id'], Hash::displayDecryptedDataText($CLICSHOPPING_Order->billing['state']))) . '" />';
+    $content .= '<input type="hidden" id="country" value="' . HTML::outputProtected($CLICSHOPPING_Order->billing['country']['iso_code_2']) . '" />';
+    $content .= '<input type="hidden" id="email_address" value="' . HTML::outputProtected(Hash::displayDecryptedEmail($CLICSHOPPING_Order->customer['email_address'])) . '" />';
+    $content .= '<input type="hidden" id="customer_id" value="' . HTML::outputProtected($customer_id) . '" />';
 
     $content .= '<div class="py-1"></div>';
     $content .= $this->getSubmitCardDetailsJavascript();
@@ -460,7 +468,7 @@ class ST implements PaymentInterface
 
     $orders_id = $CLICSHOPPING_Order->getLastOrderId();
 
-    if (empty($orders_id) || $orders_id == 0 || \is_null($orders_id)) {
+    if (empty($orders_id) || $orders_id == 0) {
       // Scope the fallback to the current customer: a bare "last order id" can target
       // another customer's order under concurrent checkouts.
       $customers_id = (int)(Registry::get('Customer')->getId());
@@ -740,9 +748,7 @@ class ST implements PaymentInterface
     card.mount('#card-element');
 
     $('#payment-form').submit(function(event) {
-        // Respect the "law Hamon" agreement checkbox (rendered by a separate confirmation module):
-        // if it is present and not ticked, abort BEFORE charging the card. The form's inline
-        // onsubmit=checkCheckBox already shows the alert; this just stops the Stripe flow too.
+        // Never charge the card while the "law Hamon" agreement box is present and unticked.
         var agreeBox = document.getElementById('agree');
         if (agreeBox && !agreeBox.checked) {
             return false;

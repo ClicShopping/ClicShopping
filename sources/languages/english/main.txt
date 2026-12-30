@@ -2,7 +2,7 @@ date_format_short = m/d/Y
 date_format_long = m/d/Y H:i:s
 date_format_short_sql = Y-m-d
 date_format = m/d/Y
-date_time_format = m/d/Y H:M:S
+date_time_format = m/d/Y H:i:s
 js_date_format = mm/dd/yyyy
 language_currency = USD
 html_params = dir="ltr" lang="en"
@@ -84,9 +84,9 @@ entry_gender_error_pro = Please select your Gender.
 entry_first_name_error = Your First Name must contain a minimum of {{min_length}} characters.
 entry_first_name_error_pro = Your First Name must contain a minimum of {{min_length}} characters.
 entry_last_name_error = Your Last Name must contain a minimum of {{min_length}} characters.
-entry_last_name_error_pro = Your Last Name must contain a minimum of ' . {{min_length}} . ' characters.
-entry_date_of_birth_error = Your Date of Birth must be in this format: MM/DD/YYYY (eg 05/21/1970)
-entry_date_of_birth_error_pro = Your Date of Birth must be in this format: MM/DD/YYYY (eg 05/21/1970)
+entry_last_name_error_pro = Your Last Name must contain a minimum of {{min_length}} characters.
+entry_date_of_birth_error = Your Date of Birth must be a past date, in this format: MM/DD/YYYY (eg 05/21/1970)
+entry_date_of_birth_error_pro = Your Date of Birth must be a past date, in this format: MM/DD/YYYY (eg 05/21/1970)
 entry_email_address_error = Your email address is not correct.
 entry_email_address_confirm_not_matching = The Confirmation Email must match your Email Address.
 entry_email_address_error_pro = Your E-Mail Address must contain a minimum of ' . {{min_length}} . ' characters.
@@ -236,6 +236,7 @@ module_order_total_discount_coupon_display_file = Discount Coupon [code] applied
 
 entry_discount_coupon_min_quantity_error = The minimum number of products required for this coupon is {{discount_min_price_error}}
 entry_discount_coupon_exclusion_error = Some or all of the products in your cart are excluded.
+entry_discount_coupon_group_error = This coupon is reserved for another customer group.
 entry_discount_coupon = Code du coupon :
 
 table_heading_image =
@@ -315,3 +316,11 @@ text_install =
 <div> - Form more informations, please go to see our : <a href="https://www.clicshopping.org/marketplace/index.php?Blog&Categories" target="_blank" rel="noopener">blog</a></div>
 
 success_account_updated = Success : updated
+error_destination_does_not_exist = Error: Destination does not exist.
+error_destination_not_writeable = Error: Destination not writeable.
+error_file_empty = Error: File is empty or has no content.
+error_file_mime_type_invalid = Error: File type validation failed - MIME type mismatch detected.
+error_file_not_saved = Error: File upload not saved.
+error_file_signature_invalid = Error: File signature validation failed - file may be corrupted or disguised.
+error_file_too_large = Error: File is too large.
+error_filetype_not_allowed = Error: File upload type not allowed.

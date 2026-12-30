@@ -18,11 +18,12 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 use Symfony\Contracts\HttpClient\ResponseStreamInterface;
 use Symfony\Contracts\Service\ResetInterface;
+use Symfony\Contracts\Service\ShutdownInterface;
 
 /**
  * @author Jérémy Romey <jeremy@free-agent.fr>
  */
-final class TraceableHttpClient implements HttpClientInterface, ResetInterface
+final class TraceableHttpClient implements HttpClientInterface, ShutdownInterface
 {
     private \ArrayObject $tracedRequests;
 
@@ -42,10 +43,11 @@ final class TraceableHttpClient implements HttpClientInterface, ResetInterface
 
         $content = null;
         $traceInfo = [];
+        $tracedOptions = $options;
         $tracedRequest = [
             'method' => $method,
             'url' => $url,
-            'options' => $options,
+            'options' => &$tracedOptions,
             'info' => &$traceInfo,
             'content' => &$content,
         ];
@@ -54,7 +56,15 @@ final class TraceableHttpClient implements HttpClientInterface, ResetInterface
         if (false === ($options['extra']['trace_content'] ?? true)) {
             unset($content);
             $content = false;
-            unset($tracedRequest['options']['body'], $tracedRequest['options']['json']);
+            unset($tracedOptions['body'], $tracedOptions['json']);
+        } elseif (!isset($options['extra']['trace_content'])) {
+            // Called by the decorated clients when their default options set "trace_content"
+            $options['extra']['on_default_trace_content'] = static function (bool $traceContent) use (&$content, &$tracedOptions): void {
+                if (!$traceContent) {
+                    $content = false;
+                    unset($tracedOptions['body'], $tracedOptions['json']);
+                }
+            };
         }
         $this->tracedRequests[] = $tracedRequest;
 
@@ -83,9 +93,11 @@ final class TraceableHttpClient implements HttpClientInterface, ResetInterface
         return $this->tracedRequests->getArrayCopy();
     }
 
-    public function reset(): void
+    public function reset(bool $shutdown = false): void
     {
-        if ($this->client instanceof ResetInterface) {
+        if ($this->client instanceof ShutdownInterface) {
+            $this->client->reset($shutdown);
+        } elseif ($this->client instanceof ResetInterface) {
             $this->client->reset();
         }
 

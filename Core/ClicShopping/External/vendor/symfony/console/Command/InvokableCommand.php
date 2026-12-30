@@ -15,9 +15,11 @@ use Symfony\Component\Console\Application;
 use Symfony\Component\Console\ArgumentResolver\ArgumentResolver;
 use Symfony\Component\Console\ArgumentResolver\ArgumentResolverInterface;
 use Symfony\Component\Console\Attribute\Argument;
+use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\Interact;
 use Symfony\Component\Console\Attribute\MapInput;
 use Symfony\Component\Console\Attribute\Option;
+use Symfony\Component\Console\CommandChain;
 use Symfony\Component\Console\Cursor;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputDefinition;
@@ -36,6 +38,11 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  */
 class InvokableCommand implements SignalableCommandInterface
 {
+    /**
+     * @var list<array{?object, Command}>
+     */
+    private static array $running = [];
+
     private readonly ?SignalableCommandInterface $signalableCommand;
     private readonly \ReflectionFunction $invokable;
     /**
@@ -62,7 +69,13 @@ class InvokableCommand implements SignalableCommandInterface
      */
     public function __invoke(InputInterface $input, OutputInterface $output): int
     {
-        $statusCode = $this->invokable->invoke(...$this->getParameters($this->invokable, $input, $output));
+        self::$running[] = [$this->invokable->getClosureThis(), $this->command];
+
+        try {
+            $statusCode = $this->invokable->invoke(...$this->getParameters($this->invokable, $input, $output));
+        } finally {
+            array_pop(self::$running);
+        }
 
         if (!\is_int($statusCode)) {
             throw new \TypeError(\sprintf('The command "%s" must return an integer value in the "%s" method, but "%s" was returned.', $this->command->getName(), $this->invokable->getName(), get_debug_type($statusCode)));
@@ -105,11 +118,38 @@ class InvokableCommand implements SignalableCommandInterface
                 }
             }
         }
+
+        // the options listed in the attribute come after the ones the parameters declare
+        $class = $this->invokable->getClosureScopeClass();
+        $name = $this->invokable->getName();
+        $attribute = $class?->hasMethod($name) ? ($class->getMethod($name)->getAttributes(AsCommand::class)[0] ?? null)?->newInstance() : null;
+
+        if (!$attribute && '__invoke' === $name) {
+            $attribute = ($class?->getAttributes(AsCommand::class)[0] ?? null)?->newInstance();
+        }
+
+        foreach ($attribute->options ?? [] as $option) {
+            $definition->addOption($option);
+        }
     }
 
     public function getCode(): callable
     {
         return $this->code;
+    }
+
+    /**
+     * Returns the command that is currently running the given object, if any.
+     */
+    public static function getRunningCommand(object $code): ?Command
+    {
+        for ($i = \count(self::$running) - 1; 0 <= $i; --$i) {
+            if ($code === self::$running[$i][0]) {
+                return self::$running[$i][1];
+            }
+        }
+
+        return null;
     }
 
     private function getClosure(callable $code): \Closure
@@ -150,6 +190,7 @@ class InvokableCommand implements SignalableCommandInterface
                     SymfonyStyle::class => new SymfonyStyle($input, $output, $this->command->getApplication()?->getDispatcher()),
                     Cursor::class => new Cursor($output),
                     Application::class => $this->command->getApplication(),
+                    CommandChain::class => $this->getCommandChain($input),
                     Command::class, self::class => $this->command,
                     default => false,
                 };
@@ -232,7 +273,7 @@ class InvokableCommand implements SignalableCommandInterface
         foreach ($this->invokable->getParameters() as $parameter) {
             if ($spec = Argument::tryFrom($parameter)) {
                 if ($attribute = $spec->getInteractiveAttribute()) {
-                    $this->interactions[] = new Interaction($invokableThis, $attribute);
+                    $this->interactions[] = new Interaction($invokableThis ?? $this->command, $attribute);
                 }
 
                 continue;
@@ -243,7 +284,7 @@ class InvokableCommand implements SignalableCommandInterface
             }
         }
 
-        if (!$class = $this->invokable->getClosureCalledClass()) {
+        if (!$invokableThis || !$class = $this->invokable->getClosureCalledClass()) {
             return;
         }
 
@@ -252,5 +293,22 @@ class InvokableCommand implements SignalableCommandInterface
                 $this->interactions[] = new Interaction($invokableThis, $attribute);
             }
         }
+    }
+
+    /**
+     * The application's chain is stale when the command runs from another one, itself included.
+     */
+    private function getCommandChain(InputInterface $input): CommandChain
+    {
+        if ($chain = $this->command->getApplication()?->getCommandChain()) {
+            $commands = $chain->getCommands();
+            $inputs = $chain->getInputs();
+
+            if ($this->command === end($commands) && $input === end($inputs)) {
+                return $chain;
+            }
+        }
+
+        return new CommandChain([[$this->command, $input]]);
     }
 }

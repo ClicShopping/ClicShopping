@@ -84,7 +84,7 @@ class Wrapper
             default:
                 if (class_exists($phpType)) {
                     // DateTimeInterface is not present in php 5.4...
-                    if (is_a($phpType, 'DateTimeInterface') || is_a($phpType, 'DateTime')) {
+                    if (is_a($phpType, 'DateTimeInterface', true) || is_a($phpType, 'DateTime', true)) {
                         return Value::$xmlrpcDateTime;
                     }
                     return Value::$xmlrpcStruct;
@@ -97,6 +97,7 @@ class Wrapper
 
     /**
      * Given a string defining a phpxmlrpc type return the corresponding php type.
+     * NB: accepts unknown types, in which case returns them lowercased.
      *
      * @param string $xmlrpcType
      * @return string
@@ -1020,7 +1021,7 @@ class Wrapper
             $innerCode = '';
             $this_ = 'this->';
         }
-        $innerCode .= "  \$req = new " . static::$namespace . "Request('$methodName');\n";
+        $innerCode .= "  \$req = new " . static::$namespace . "Request('" . str_replace(array("\\", "'"), array("\\\\", "\'"), $methodName) . "');\n";
 
         if ($mDesc != '') {
             // take care that PHP comment is not terminated unwillingly by method description
@@ -1058,14 +1059,14 @@ class Wrapper
                 }
             }
             $innerCode .= "  \$req->addParam(\$p$i);\n";
-            $mDesc .= " * @param " . $this->xmlrpc2PhpType($pType) . " \$p$i\n";
+            $mDesc .= " * @param " . str_replace(array("\n", '*/'), array("\n * ", '* /'), $this->xmlrpc2PhpType($pType)) . " \$p$i\n";
         }
         if ($clientCopyMode < 2) {
             $plist[] = '$debug = 0';
             $mDesc .= " * @param int \$debug when 1 (or 2) will enable debugging of the underlying {$prefix} call (defaults to 0)\n";
         }
         $plist = implode(', ', $plist);
-        $mDesc .= ' * @return ' . $this->xmlrpc2PhpType($mSig[0]);
+        $mDesc .= ' * @return ' . str_replace(array("\n", '*/'), array("\n * ", '* /'), $this->xmlrpc2PhpType($mSig[0]));
         if ($throwFault) {
             $mDesc .= "\n * @throws " . (is_string($throwFault) ? $throwFault : '\\PhpXmlRpc\\Exception');
         } else if ($decodeFault) {

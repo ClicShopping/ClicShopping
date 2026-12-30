@@ -66,18 +66,25 @@ class B2BCommon
     } else {
 
       $Qpayments = $CLICSHOPPING_Db->prepare('select group_payment_unallowed
-                                          from :table_customers_groups
-                                       ');
-
+                                                from :table_customers_groups
+                                                where customers_group_id = :customers_group_id
+                                               ');
+      $Qpayments->bindInt(':customers_group_id', $CLICSHOPPING_Customer->getCustomersGroupID());
       $Qpayments->execute();
 
       $payments_not_allowed = $Qpayments->fetch();
-      $payments_unallowed = explode(",", $payments_not_allowed['group_payment_unallowed']);
-      $clearance = (!in_array($pay_check, $payments_unallowed)) ? true : false;
+
+      if (!empty($payments_not_allowed['group_payment_unallowed'])) {
+        $payments_unallowed = explode(',', $payments_not_allowed['group_payment_unallowed']);
+
+        $clearance = in_array($pay_check, $payments_unallowed);
+      } else {
+        $clearance = false;
+      }
 
       return $clearance;
     }
-  }
+
 
   /**
    * Retrieves the customer group ID associated with the current customer.
@@ -129,16 +136,17 @@ class B2BCommon
     } else {
       $Qshipping = $CLICSHOPPING_Db->prepare('select group_shipping_unallowed
                                                 from :table_customers_groups
+                                                where customers_group_id = :customers_group_id
                                                ');
-
+      $Qshipping->bindInt(':customers_group_id', $CLICSHOPPING_Customer->getCustomersGroupID());
       $Qshipping->execute();
 
       $shipping_not_allowed = $Qshipping->fetch();
 
-      if (!empty($shipping_not_allowed['group_payment_unallowed'])) {
-        $shipping_unallowed = explode(',', $shipping_not_allowed['group_payment_unallowed']);
+      if (!empty($shipping_not_allowed['group_shipping_unallowed'])) {
+        $shipping_unallowed = explode(',', $shipping_not_allowed['group_shipping_unallowed']);
 
-        $shipping_clearance = (!in_array($shipping_check, $shipping_unallowed)) ? true : false;
+        $shipping_clearance = in_array($shipping_check, $shipping_unallowed);
       } else {
         $shipping_clearance = false;
       }

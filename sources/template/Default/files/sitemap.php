@@ -6,6 +6,10 @@
  * See LICENSE file.
  */
 
+use ClicShopping\OM\Registry;
+
+$CLICSHOPPING_Template = Registry::get('Template');
+
 require_once($CLICSHOPPING_Template->getTemplateFiles('breadcrumb'));
 ?>
 <section class="index" id="index">

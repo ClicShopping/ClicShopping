@@ -33,7 +33,7 @@ if (!isset($_GET['delete']) && isset($_GET['edit'])) {
 
   echo HTML::form('addressbook', CLICSHOPPING::link(null, 'Account&AddressBookProcess' . (isset($_GET['edit']) ? '&Edit&edit=' . HTML::sanitize($_GET['edit']) : '') . $newcustomer), 'post', 'id="addressbook"', ['tokenize' => true]);
 } elseif (!isset($_GET['delete']) && !isset($_POST['edit'])) {
-  echo HTML::form('addressbook', CLICSHOPPING::link(null, 'Account&AddressBookProcess&Create&action=process'), 'post', 'id="addressbook"', ['tokenize' => true]);
+  echo HTML::form('addressbook', CLICSHOPPING::link(null, 'Account&AddressBookProcess&Create&action=process' . $newcustomer . (isset($_GET['shopping']) ? '&shopping=1' : '')), 'post', 'id="addressbook"', ['tokenize' => true]);
 }
 ?>
 <section class="address_book_process" id="address_book_process">
@@ -62,7 +62,7 @@ if (!isset($_GET['delete']) && isset($_GET['edit'])) {
           </div>
           <div class="mt-1"></div>
           <div>
-            <?php echo AddressBook::addressLabel($CLICSHOPPING_Customer->getID(), HTML::sanitize($_GET['delete']), true, ' ', '<br />'); ?>
+            <?php echo AddressBook::addressLabel($CLICSHOPPING_Customer->getID(), (int)$_GET['delete'], true, ' ', '<br />'); ?>
           </div>
         </div>
         <?php
@@ -104,7 +104,7 @@ if (!isset($_GET['delete']) && isset($_GET['edit'])) {
                   }
                   ?>
                   <div
-                    class="col-md-6 float-end text-end"><?php echo HTML::hiddenField('action', 'update') . HTML::hiddenField('edit', (int)$_GET['edit']) . HTML::hiddenField('shopping', isset($_GET['shopping']) ?? null) . '<label for="buttonBack">' . HTML::button(CLICSHOPPING::getDef('button_update'), 'refresh', null, 'success') . '</label>'; ?></div>
+                    class="col-md-6 float-end text-end"><?php echo HTML::hiddenField('action', 'update') . HTML::hiddenField('edit', (string)(int)$_GET['edit']) . HTML::hiddenField('shopping', isset($_GET['shopping']) ? '1' : '0') . '<label for="buttonBack">' . HTML::button(CLICSHOPPING::getDef('button_update'), 'refresh', null, 'success') . '</label>'; ?></div>
                 </div>
               </div>
             </div>
@@ -128,7 +128,7 @@ if (!isset($_GET['delete']) && isset($_GET['edit'])) {
                     for="buttonBack"><?php echo HTML::button(CLICSHOPPING::getDef('button_back'), null, $back_link, 'primary'); ?></label></span>
                 <span class="col-md-6 text-end">
               <span class="buttonAction">
-                <?php echo HTML::hiddenField('action', 'process') . '<label for="buttonContinue">' . HTML::button(CLICSHOPPING::getDef('button_continue'), null, null, 'success') . '</label>'; ?>
+                <?php echo HTML::hiddenField('action', 'process') . HTML::hiddenField('shopping', isset($_GET['shopping']) ? '1' : '0') . '<label for="buttonContinue">' . HTML::button(CLICSHOPPING::getDef('button_continue'), null, null, 'success') . '</label>'; ?>
               </span>
             </span>
               </div>

@@ -6,3 +6,4 @@ success_account_updated = Votre compte a été mis à jour avec succès.
 
 error_address_modify_company = Vous n'êtes pas autorisé à modifier les informations de votre société. N'hésitez pas à nous contacter pour recevoir plus d'informations sur cette impossibilité.
 entry_email_address_text = *
+text_company_change_pending = Votre modification de la société a été transmise à la boutique : elle s'appliquera une fois validée.

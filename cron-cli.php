@@ -117,8 +117,7 @@ if ($runAll) {
     exit(1);
   }
 
-  // Cron::getCrons() filters on $_GET['cronId']; the Process hooks self-gate on
-  // it too. Set it before any dispatch so both read the intended target.
+  // The Process hooks self-gate on $_GET['cronId']: set it before any dispatch.
   $_GET['cronId'] = (string)(int)$cronId;
   $results = Cron::getCrons(null, (int)$cronId);
 }
@@ -136,7 +135,7 @@ foreach ($results as $result) {
   }
 
   $due = $force
-    || (strtotime('+1 ' . $result['cycle'], strtotime((string)$result['date_modified'])) < ($time + 10));
+    || Cron::due((string)$result['cycle'], $result['date_modified'], $time);
 
   if (!$due) {
     echo "[cron-cli] skip (not due) cron_id={$result['cron_id']} code={$result['code']} cycle={$result['cycle']}\n";

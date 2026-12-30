@@ -9,10 +9,10 @@
         }
     ],
     "require": {
-        "php": "^8.1.0",
+        "php": "^8.2.0",
         "guzzlehttp/guzzle": "^7.4.5",
         "guzzlehttp/psr7": "^2.7",
-        "openai-php/client": "^v0.19.2",
+        "openai-php/client": "^v0.22.0",
         "php-http/discovery": "^1.20.0",
         "php-http/multipart-stream-builder": "^1.4.2",
         "phpoffice/phpword": "^1.4.0",
@@ -31,7 +31,8 @@
         "elasticsearch/elasticsearch": "This is required for the ElasticsearchVectoreStore.",
         "codewithkyrian/chromadb-php": "This is required for the ChromaDBVectorStore.",
         "opensearch-project/opensearch-php": "This is required for the OpenSearchVectorStore.",
-        "probots-io/pinecone-php": "This is required for the PineconeVectorStore. Use scotteuser/pinecone-php for <= PHP 8.2"
+        "probots-io/pinecone-php": "This is required for the PineconeVectorStore. Use scotteuser/pinecone-php for <= PHP 8.2",
+        "prinsfrank/pdfparser": "This is required by the PrinsFrankTextReader"
     },
     "require-dev": {
         "ext-mongodb": "*",
@@ -41,19 +42,20 @@
         "doctrine/orm": "^3",
         "elasticsearch/elasticsearch": "^8.15",
         "hkulekci/qdrant": "^1.19",
-        "laravel/pint": "v1.15.3",
+        "laravel/pint": "v1.30.7",
         "mockery/mockery": "^1.6.12",
-        "mongodb/mongodb": "^2.1",
+        "mongodb/mongodb": "^2.4",
         "opensearch-project/opensearch-php": "^2.3",
         "pestphp/pest": "^3.0",
         "pestphp/pest-plugin-arch": "^3.0",
         "pestphp/pest-plugin-type-coverage": "^3.0",
-        "phpstan/phpstan": "^2",
-        "predis/predis": "^2.2",
+        "phpstan/phpstan": "^2.1.19 <2.3.6",
+        "predis/predis": "^3.8.0",
+        "prinsfrank/pdfparser": "^v4.4.0",
         "rector/rector": "^2",
         "scotteuser/pinecone-php": "^1.0.4",
         "symfony/cache": "^7.2",
-        "symfony/process": "^v7.1.8",
+        "symfony/process": "^v7.3.11",
         "symfony/var-dumper": "^7.2"
     },
     "autoload": {
@@ -81,7 +83,7 @@
     },
     "scripts": {
         "lint": "pint -v src tests",
-        "fix-lint": "pint -v --repair src tests",
+        "fix-lint": "pint -v --repair src tests || [ $? -eq 1 ]",
         "test:lint": "pint --test -v src tests",
         "test:types": "phpstan analyse --ansi --memory-limit 4G",
         "test:type-coverage": "php ./vendor/bin/pest ./tests --type-coverage --min=100 --memory-limit=4G",

@@ -31,12 +31,14 @@ use Psr\Http\Message\StreamFactoryInterface;
 use Psr\Http\Message\StreamInterface;
 use Psr\Http\Message\UriFactoryInterface;
 use Psr\Http\Message\UriInterface;
+use Symfony\Component\HttpClient\Exception\TransportException;
 use Symfony\Component\HttpClient\Internal\HttplugWaitLoop;
 use Symfony\Component\HttpClient\Response\HttplugPromise;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 use Symfony\Contracts\Service\ResetInterface;
+use Symfony\Contracts\Service\ShutdownInterface;
 
 if (!interface_exists(HttpAsyncClient::class)) {
     throw new \LogicException('You cannot use "Symfony\Component\HttpClient\HttplugClient" as the "php-http/httplug" package is not installed. Try running "composer require php-http/discovery php-http/async-client-implementation:*".');
@@ -56,7 +58,7 @@ if (!interface_exists(RequestFactoryInterface::class)) {
  *
  * @author Nicolas Grekas <p@tchwork.com>
  */
-final class HttplugClient implements ClientInterface, HttpAsyncClient, RequestFactoryInterface, StreamFactoryInterface, UriFactoryInterface, ResetInterface
+final class HttplugClient implements ClientInterface, HttpAsyncClient, RequestFactoryInterface, StreamFactoryInterface, UriFactoryInterface, ShutdownInterface
 {
     private HttpClientInterface $client;
     private ResponseFactoryInterface $responseFactory;
@@ -218,9 +220,11 @@ final class HttplugClient implements ClientInterface, HttpAsyncClient, RequestFa
         $this->wait();
     }
 
-    public function reset(): void
+    public function reset(bool $shutdown = false): void
     {
-        if ($this->client instanceof ResetInterface) {
+        if ($this->client instanceof ShutdownInterface) {
+            $this->client->reset($shutdown);
+        } elseif ($this->client instanceof ResetInterface) {
             $this->client->reset();
         }
     }
@@ -249,7 +253,8 @@ final class HttplugClient implements ClientInterface, HttpAsyncClient, RequestFa
 
                 $body = $body->getContents();
             } else {
-                $body = static function (int $size) use ($body) {
+                $length = 0 < $size ? (int) $size : null;
+                $body = static function (int $size) use ($body, $length) {
                     if ($body->isSeekable()) {
                         try {
                             $body->seek(0);
@@ -259,7 +264,17 @@ final class HttplugClient implements ClientInterface, HttpAsyncClient, RequestFa
                     }
 
                     while (!$body->eof()) {
-                        yield $body->read($size);
+                        $data = $body->read($size);
+
+                        if (null !== $length && 0 > $length -= \strlen($data)) {
+                            throw new TransportException('Uploaded stream is longer than expected.');
+                        }
+
+                        yield $data;
+                    }
+
+                    if ($length) {
+                        throw new TransportException('Uploaded stream is shorter than expected.');
                     }
                 };
             }
@@ -274,7 +289,8 @@ final class HttplugClient implements ClientInterface, HttpAsyncClient, RequestFa
                 $options['http_version'] = $request->getProtocolVersion();
             }
 
-            return $this->client->request($request->getMethod(), (string) $request->getUri(), $options);
+            // PSR-7 URIs are not URI templates
+            return $this->client->request($request->getMethod(), strtr((string) $request->getUri(), ['{' => '%7B', '}' => '%7D']), $options);
         } catch (\InvalidArgumentException $e) {
             throw new RequestException($e->getMessage(), $request, $e);
         } catch (TransportExceptionInterface $e) {
