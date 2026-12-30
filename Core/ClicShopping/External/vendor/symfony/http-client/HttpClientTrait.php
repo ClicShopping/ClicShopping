@@ -18,6 +18,7 @@ use Symfony\Component\HttpClient\Internal\Dechunker;
 use Symfony\Component\HttpClient\Response\StreamableInterface;
 use Symfony\Component\HttpClient\Response\StreamWrapper;
 use Symfony\Component\Mime\MimeTypes;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -215,7 +216,7 @@ trait HttpClientTrait
         $options['normalized_headers'] = self::normalizeHeaders($options['headers'] ?? []) + array_filter($options['normalized_headers'] ?? [], static fn ($h) => [] === $h);
 
         if ($options['extra']['skip_default_credentials'] ?? false) {
-            // Set by NoPrivateNetworkHttpClient on redirects to other origins, for the decorated client and the ones it decorates
+            // Set on redirects to other origins, for the decorated client and the ones it decorates
             $options['normalized_headers'] += ['authorization' => [], 'cookie' => []];
             $options += ['auth_basic' => null, 'auth_bearer' => null, 'auth_ntlm' => null];
         }
@@ -243,8 +244,13 @@ trait HttpClientTrait
         $options['query'] ??= [];
 
         if (isset($options['extra']['on_default_max_redirects'], $defaultOptions['max_redirects']) && HttpClientInterface::OPTIONS_DEFAULTS['max_redirects'] !== $defaultOptions['max_redirects']) {
-            // Set by NoPrivateNetworkHttpClient, which follows redirects itself, to apply the limit that the client it decorates sets by default
+            // Set by NoPrivateNetworkHttpClient, which passes "max_redirects: 0", to apply the limit that the client it decorates sets by default
             $options['extra']['on_default_max_redirects']((int) $defaultOptions['max_redirects']);
+            unset($options['extra']['on_default_max_redirects']);
+
+            if (isset($options['extra']['pre_connect_max_redirects'])) {
+                $options['extra']['pre_connect_max_redirects'] = (int) $defaultOptions['max_redirects'];
+            }
         }
 
         if (isset($options['extra']['on_default_trace_content'], $defaultOptions['extra']['trace_content']) && !isset($options['extra']['trace_content'])) {
@@ -446,8 +452,10 @@ trait HttpClientTrait
 
                 if (($headers = $m['wrapper_data'] ?? []) instanceof StreamWrapper) {
                     $headers = $headers->getResponse()->getInfo('response_headers');
-                } elseif (0 < $h = fstat($v)['size'] ?? 0) {
-                    $length = $h;
+                } elseif (0 < ($h = fstat($v)['size'] ?? 0) && false !== $offset = ftell($v)) {
+                    if (0 >= $length = $h - $offset) {
+                        throw new TransportException(\sprintf('Uploaded stream ended for body part "%s".', $k));
+                    }
                 }
 
                 // Only the headers of the last response describe the stream when redirects were followed
@@ -987,6 +995,43 @@ trait HttpClientTrait
         }
 
         return $proxy;
+    }
+
+    /**
+     * Resolves a host to the first of its IP addresses that $accept doesn't refuse.
+     *
+     * @param (\Closure(string $ip): void)|null $accept Throws a TransportExceptionInterface to refuse an IP address
+     */
+    private static function dnsLookup(string $host, ?\Closure $accept = null): string
+    {
+        $lookup = static function () use ($host): iterable {
+            yield from gethostbynamel($host) ?: [];
+
+            if (!\defined('STREAM_PF_INET6')) {
+                return;
+            }
+
+            if ($records = @dns_get_record($host, \DNS_AAAA)) {
+                yield from array_column($records, 'ipv6');
+            } elseif (\extension_loaded('sockets') && $info = @socket_addrinfo_lookup($host, null, ['ai_socktype' => \SOCK_STREAM, 'ai_family' => \AF_INET6])) {
+                yield socket_addrinfo_explain($info[0])['ai_addr']['sin6_addr'];
+            } elseif ('localhost' === $host || 'localhost.' === $host) {
+                yield '::1';
+            }
+        };
+        $rejection = null;
+
+        foreach ($lookup() as $ip) {
+            try {
+                null !== $accept && $accept($ip);
+
+                return $ip;
+            } catch (TransportExceptionInterface $e) {
+                $rejection ??= $e;
+            }
+        }
+
+        throw $rejection ?? new TransportException(\sprintf('Could not resolve host "%s".', $host));
     }
 
     private static function shouldBuffer(array $headers): bool

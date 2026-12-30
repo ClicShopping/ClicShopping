@@ -212,7 +212,7 @@ final class HttpClientDataCollector extends DataCollector implements LateDataCol
         $command = ['curl', '--compressed'];
 
         if (isset($trace['options']['resolve'])) {
-            $port = parse_url($url, \PHP_URL_PORT) ?: (str_starts_with('http:', $url) ? 80 : 443);
+            $port = parse_url($url, \PHP_URL_PORT) ?: (str_starts_with($url, 'http:') ? 80 : 443);
             foreach ($trace['options']['resolve'] as $host => $ip) {
                 if (null !== $ip) {
                     $command[] = '--resolve '.$this->escapeArgument("$host:$port:$ip");
@@ -237,7 +237,7 @@ final class HttpClientDataCollector extends DataCollector implements LateDataCol
                     return null;
                 }
                 foreach (explode('&', $body) as $value) {
-                    $dataArg[] = '--data-raw '.$this->escapeArgument(urldecode($value));
+                    $dataArg[] = '--data-raw '.$this->escapeArgument($value);
                 }
             } else {
                 return null;
@@ -245,31 +245,44 @@ final class HttpClientDataCollector extends DataCollector implements LateDataCol
         }
 
         $dataArg = $dataArg ? implode(' ', $dataArg) : null;
+        $inTunnel = false;
 
         foreach (explode("\n", $trace['info']['debug']) as $line) {
             $line = substr($line, 0, -1);
 
-            if (str_starts_with('< ', $line)) {
+            if ($inTunnel && !str_starts_with($line, '> ')) {
+                continue;
+            }
+
+            if ('' === $line || str_starts_with($line, '< ')) {
                 // End of the request, beginning of the response. Stop parsing.
                 break;
             }
 
-            if (str_starts_with('Due to a bug in curl ', $line)) {
+            if (str_starts_with($line, 'Due to a bug in curl ')) {
                 // When the curl client disables debug info due to a curl bug, we cannot build the command.
                 return null;
             }
 
-            if ('' === $line || preg_match('/^[*<]|(Host: )/', $line)) {
+            if (preg_match('/^[*<]|(Host: )/', $line)) {
                 continue;
             }
 
             if (preg_match('/^> ([A-Z]+)/', $line, $match)) {
+                if ($inTunnel = 'CONNECT' === $match[1]) {
+                    continue;
+                }
+
                 $command[] = \sprintf('--request %s', $match[1]);
                 $command[] = \sprintf('--url %s', $this->escapeArgument($url));
                 continue;
             }
 
             $command[] = '--header '.$this->escapeArgument($line);
+        }
+
+        if ($inTunnel) {
+            return null;
         }
 
         if (null !== $dataArg) {

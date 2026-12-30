@@ -228,6 +228,12 @@ class CachingHttpClient implements HttpClientInterface, LoggerAwareInterface, Re
         $influencingHeaders = $isQuery ? self::RESPONSE_INFLUENCING_HEADERS + ['content-type' => true] : self::RESPONSE_INFLUENCING_HEADERS;
         // a redirect that isn't followed is not the response that other requests to the same URL expect, and vice versa
         $redirects = 0 < ($options['max_redirects'] ?? 1) ? [] : ['max_redirects' => 0];
+
+        if (isset($options['extra']['pre_connect']) && 0 < ($options['extra']['pre_connect_max_redirects'] ?? 0)) {
+            // redirects followed by transports that check each connection must not be mixed with the ones followed without checks
+            $redirects = ['pre_connect' => true];
+        }
+
         $requestHash = self::hash($method.$url.($isQuery ? \strlen($options['body'])."\0".$options['body'] : '').serialize(array_intersect_key($options['normalized_headers'], $influencingHeaders) + $credentials + $redirects));
         $varyKey = "vary_{$requestHash}";
         $varyFields = $this->cache->get($varyKey, static fn ($item, &$save): ?array => ($save = false) ?: null, 0);
@@ -380,6 +386,7 @@ class CachingHttpClient implements HttpClientInterface, LoggerAwareInterface, Re
                         'initial_age' => $correctedInitialAge,
                         'headers' => $updatedHeaders,
                         'cache_tags' => $tagsForRevalidation,
+                        'forced_ttl' => null !== $revalidationPolicy?->getTtl(),
                     ]);
 
                     $updatedCacheControl = self::parseCacheControlHeader($updatedCachedData['headers']['cache-control'] ?? []);
@@ -387,10 +394,9 @@ class CachingHttpClient implements HttpClientInterface, LoggerAwareInterface, Re
                     $updatedCachedData['expires_at'] = self::calculateExpiresAt($revalidationPolicy?->getTtl() ?? (null === $redirectsMaxAge || null === $maxAge ? $maxAge : min($maxAge, $redirectsMaxAge)));
 
                     $newVaryFields = $this->parseVaryFields($updatedCachedData['headers']['vary'] ?? []);
-                    $updatedMetadataIsCacheable = 0 !== $redirectsMaxAge
-                        && !\in_array('*', $newVaryFields, true)
+                    $updatedMetadataIsCacheable = !\in_array('*', $newVaryFields, true)
                         && $varyFields === $newVaryFields
-                        && $this->isServerResponseCacheable($cachedData['status_code'], $options, $updatedCachedData['headers'], $updatedCacheControl);
+                        && ($updatedCachedData['forced_ttl'] || (0 !== $redirectsMaxAge && $this->isServerResponseCacheable($cachedData['status_code'], $options, $updatedCachedData['headers'], $updatedCacheControl)));
 
                     if (!$updatedMetadataIsCacheable) {
                         $this->cache->delete($metadataKey);
@@ -578,7 +584,8 @@ class CachingHttpClient implements HttpClientInterface, LoggerAwareInterface, Re
                 $correctedInitialAge = self::getCorrectedInitialAge($headers, $requestTime, $responseTime);
                 $maxAge = $this->determineMaxAge($headers, self::parseCacheControlHeader($headers['cache-control'] ?? []), $correctedInitialAge, $requestTime, $responseTime);
                 $maxAge = $cachePolicy?->getTtl() ?? (null === $redirectsMaxAge || null === $maxAge ? $maxAge : min($maxAge, $redirectsMaxAge));
-                $this->cache->get($metadataKey, static function (ItemInterface $item) use ($context, $headers, $maxAge, $expiresAt, $fullUrlTag, $metadataKey, $attemptTag, $firstChunkKey, $responseTime, $correctedInitialAge, $extraTags): array {
+                $forcedTtl = null !== $cachePolicy?->getTtl();
+                $this->cache->get($metadataKey, static function (ItemInterface $item) use ($context, $headers, $maxAge, $expiresAt, $fullUrlTag, $metadataKey, $attemptTag, $firstChunkKey, $responseTime, $correctedInitialAge, $extraTags, $forcedTtl): array {
                     $item->tag([$fullUrlTag, $metadataKey, $attemptTag, ...$extraTags])->expiresAt($expiresAt);
 
                     return [
@@ -589,6 +596,7 @@ class CachingHttpClient implements HttpClientInterface, LoggerAwareInterface, Re
                         'expires_at' => self::calculateExpiresAt($maxAge),
                         'next_chunk' => $firstChunkKey,
                         'cache_tags' => $extraTags,
+                        'forced_ttl' => $forcedTtl,
                     ];
                 }, \INF);
 
@@ -776,7 +784,7 @@ class CachingHttpClient implements HttpClientInterface, LoggerAwareInterface, Re
             if (!isset($normalizedHeaders[$lower])) {
                 $parts[$lower] = $lower.'=';
             } else {
-                $parts[$lower] = $lower.'='.implode(',', array_map(rawurlencode(...), (array) $normalizedHeaders[$lower]));
+                $parts[$lower] = $lower.'='.implode(',', \array_map(rawurlencode(...), (array) $normalizedHeaders[$lower]));
             }
         }
         ksort($parts);
@@ -997,13 +1005,13 @@ class CachingHttpClient implements HttpClientInterface, LoggerAwareInterface, Re
      * This method determines the state of the cached response by analyzing the Cache-Control
      * directives and the expiration timestamp.
      *
-     * @param array{headers: array<string, string[]>, expires_at: int|null} $data The cached response data, including headers and expiration time
+     * @param array{headers: array<string, string[]>, expires_at: int|null, forced_ttl?: bool} $data The cached response data, including headers and expiration time
      */
     private function evaluateCacheFreshness(array $data): Freshness
     {
         $cacheControl = self::parseCacheControlHeader($data['headers']['cache-control'] ?? []);
 
-        if (isset($cacheControl['no-cache'])) {
+        if (isset($cacheControl['no-cache']) && !($data['forced_ttl'] ?? false)) {
             return Freshness::Stale;
         }
 

@@ -141,7 +141,8 @@ class MemcachedAdapter extends AbstractAdapter
                     }
                     if ($hosts && !isset($params['host']) && !isset($params['path'])) {
                         unset($servers[$i]);
-                        $servers = array_merge($servers, $hosts);
+                        array_push($servers, ...$hosts);
+                        $options = $query + $options;
                         continue;
                     }
                 }
@@ -296,7 +297,7 @@ class MemcachedAdapter extends AbstractAdapter
     protected function doFetch(array $ids): iterable
     {
         try {
-            $encodedIds = array_map([__CLASS__, 'encodeKey'], $ids);
+            $encodedIds = \array_map([__CLASS__, 'encodeKey'], $ids);
             $ids = array_combine($encodedIds, $ids);
 
             $encodedResult = $this->checkResultCode($this->getClient()->getMulti($encodedIds));
@@ -320,7 +321,7 @@ class MemcachedAdapter extends AbstractAdapter
     protected function doDelete(array $ids): bool
     {
         $ok = true;
-        $encodedIds = array_map([__CLASS__, 'encodeKey'], $ids);
+        $encodedIds = \array_map([__CLASS__, 'encodeKey'], $ids);
         foreach ($this->checkResultCode($this->getClient()->deleteMulti($encodedIds)) as $result) {
             if (\Memcached::RES_SUCCESS !== $result && \Memcached::RES_NOTFOUND !== $result) {
                 $ok = false;
@@ -332,7 +333,7 @@ class MemcachedAdapter extends AbstractAdapter
 
     protected function doClear(string $namespace): bool
     {
-        return '' === $namespace && $this->getClient()->flush();
+        return '' === $namespace && '' === (string) $this->getClient()->getOption(\Memcached::OPT_PREFIX_KEY) && $this->getClient()->flush();
     }
 
     private function checkResultCode(mixed $result): mixed

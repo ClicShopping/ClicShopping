@@ -384,7 +384,7 @@ final class CurlResponse implements ResponseInterface, StreamableInterface
                     || ('C' === $waitFor[0]
                         && 'OpenSSL SSL_read: SSL_ERROR_SYSCALL, errno 0' === curl_error($ch)
                         && -1.0 === curl_getinfo($ch, \CURLINFO_CONTENT_LENGTH_DOWNLOAD)
-                        && \in_array('close', array_map('strtolower', $responses[$id]->headers['connection'] ?? []), true)
+                        && \in_array('close', \array_map('strtolower', $responses[$id]->headers['connection'] ?? []), true)
                     )
                     ? null
                     : new TransportException(ucfirst(curl_error($ch) ?: curl_strerror($result)).\sprintf(' for "%s".', curl_getinfo($ch, \CURLINFO_EFFECTIVE_URL)));
@@ -439,9 +439,14 @@ final class CurlResponse implements ResponseInterface, StreamableInterface
      */
     private static function parseHeaderLine($ch, string $data, array &$info, array &$headers, array &$trailers, ?array $options, CurlClientState $multi, int $id, ?string &$location, ?callable $resolveRedirect, ?LoggerInterface $logger): int
     {
-        if (!str_ends_with($data, "\r\n")) {
+        if (!str_ends_with($data, "\n")) {
             return 0;
         }
+
+        $length = \strlen($data);
+
+        // A single line feed is a valid line terminator too, see RFC 9112 section 2.2
+        $data = rtrim($data, "\r\n")."\r\n";
 
         $waitFor = @curl_getinfo($ch, \CURLINFO_PRIVATE) ?: '_0';
 
@@ -451,13 +456,13 @@ final class CurlResponse implements ResponseInterface, StreamableInterface
                 $trailers[strtolower(trim(substr($data, 0, $i)))][] = trim(substr($data, $i + 1));
             }
 
-            return \strlen($data);
+            return $length;
         }
 
         $statusCode = curl_getinfo($ch, \CURLINFO_RESPONSE_CODE);
 
         if ($statusCode !== $info['http_code'] && !preg_match("#^HTTP/\d+(?:\.\d+)? {$statusCode}(?: |\r\n$)#", $data)) {
-            return \strlen($data); // Ignore headers from responses to CONNECT requests
+            return $length; // Ignore headers from responses to CONNECT requests
         }
 
         if ("\r\n" !== $data) {
@@ -470,11 +475,11 @@ final class CurlResponse implements ResponseInterface, StreamableInterface
                     $location = $value;
                 }
 
-                return \strlen($data);
+                return $length;
             }
 
             if (\function_exists('openssl_x509_read') && $certinfo = curl_getinfo($ch, \CURLINFO_CERTINFO)) {
-                $info['peer_certificate_chain'] = array_map('openssl_x509_read', array_column($certinfo, 'Cert'));
+                $info['peer_certificate_chain'] = \array_map('openssl_x509_read', array_column($certinfo, 'Cert'));
             }
 
             if (300 <= $info['http_code'] && $info['http_code'] < 400 && null !== $options) {
@@ -485,7 +490,7 @@ final class CurlResponse implements ResponseInterface, StreamableInterface
                 }
             }
 
-            return \strlen($data);
+            return $length;
         }
 
         // End of headers: handle informational responses, redirects, etc.
@@ -494,7 +499,7 @@ final class CurlResponse implements ResponseInterface, StreamableInterface
             $multi->handlesActivity[$id][] = new InformationalChunk($statusCode, $headers);
             $location = null;
 
-            return \strlen($data);
+            return $length;
         }
 
         $info['redirect_url'] = null;
@@ -504,7 +509,7 @@ final class CurlResponse implements ResponseInterface, StreamableInterface
 
             try {
                 $info['redirect_url'] = $resolveRedirect($ch, $location, $noContent);
-            } catch (TransportException $e) {
+            } catch (\Throwable $e) {
                 // Exceptions must be reported through the response, they cannot escape a curl callback
                 $multi->handlesActivity[$id][] = null;
                 $multi->handlesActivity[$id][] = $e;
@@ -544,7 +549,7 @@ final class CurlResponse implements ResponseInterface, StreamableInterface
 
         $location = null;
 
-        return \strlen($data);
+        return $length;
     }
 
     /**

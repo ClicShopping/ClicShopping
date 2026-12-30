@@ -12,6 +12,7 @@
 namespace Symfony\Component\HttpClient;
 
 use Psr\Log\LoggerInterface;
+use Symfony\Component\HttpClient\Exception\BlockedHostException;
 use Symfony\Component\HttpClient\Internal\ArrayBodyCaster;
 use Symfony\Component\HttpClient\Internal\HttpDateTrait;
 use Symfony\Component\HttpClient\Response\AsyncContext;
@@ -36,6 +37,7 @@ class RetryableHttpClient implements HttpClientInterface, ResetInterface
 
     private RetryStrategyInterface $strategy;
     private array $baseUris = [];
+    private array $defaultBody = [];
 
     /**
      * @param int $maxRetries The maximum number of times to retry
@@ -63,6 +65,10 @@ class RetryableHttpClient implements HttpClientInterface, ResetInterface
             }
         }
 
+        if (\array_key_exists('body', $options)) {
+            $clone->defaultBody = ['body' => $options['body']];
+        }
+
         $clone->maxRetries = (int) ($options['max_retries'] ?? $this->maxRetries);
         unset($options['max_retries']);
 
@@ -84,6 +90,7 @@ class RetryableHttpClient implements HttpClientInterface, ResetInterface
             return new AsyncResponse($this->client, $method, $url, $options);
         }
 
+        $options += $this->defaultBody;
         $rewindBody = self::createBodyRewinder($options);
 
         return new AsyncResponse($this->client, $method, $url, $options, function (ChunkInterface $chunk, AsyncContext $context) use ($method, $url, $options, $maxRetries, &$baseUris, $rewindBody) {
@@ -102,6 +109,16 @@ class RetryableHttpClient implements HttpClientInterface, ResetInterface
                 // catch TransportExceptionInterface to send it to the strategy
             }
             if (null !== $exception) {
+                for ($e = $exception; null !== $e && !$e instanceof BlockedHostException; $e = $e->getPrevious()) {
+                }
+
+                // a blocked host stays blocked
+                if (null !== $e) {
+                    yield from $this->passthru($context, $firstChunk, $content, $chunk);
+
+                    return;
+                }
+
                 // always retry request that fail to resolve DNS
                 if ('' !== $context->getInfo('primary_ip')) {
                     $shouldRetry = $this->strategy->shouldRetry($context, null, $exception);
@@ -203,7 +220,7 @@ class RetryableHttpClient implements HttpClientInterface, ResetInterface
         $body = $options['body'] ?? '';
         $read = false;
 
-        if ($body instanceof \Generator) {
+        if ($body instanceof \Iterator && self::isOneShotIterator($body)) {
             $options['body'] = static function () use ($body, &$read) {
                 $read = true;
 
@@ -277,5 +294,28 @@ class RetryableHttpClient implements HttpClientInterface, ResetInterface
         }
 
         return $options;
+    }
+
+    private static function isOneShotIterator(\Iterator $body): bool
+    {
+        if ($body instanceof \AppendIterator) {
+            foreach ($body->getArrayIterator() as $part) {
+                if (self::isOneShotIterator($part)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        if ($body instanceof \NoRewindIterator || $body instanceof \Generator || $body instanceof \SplHeap || $body instanceof \SplPriorityQueue) {
+            return true;
+        }
+
+        if ($body instanceof \IteratorIterator) {
+            return null !== ($inner = $body->getInnerIterator()) && self::isOneShotIterator($inner);
+        }
+
+        return $body instanceof \SplDoublyLinkedList && ($body->getIteratorMode() & \SplDoublyLinkedList::IT_MODE_DELETE);
     }
 }

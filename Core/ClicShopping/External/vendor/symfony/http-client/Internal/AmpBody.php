@@ -32,6 +32,8 @@ class AmpBody implements HttpContent, ReadableStream, \IteratorAggregate
     private ?int $offset = 0;
     private int $length = -1;
     private ?int $uploaded = null;
+    /** @var resource|null */
+    private $resource;
 
     /**
      * @param \Closure|resource|string $body
@@ -47,6 +49,7 @@ class AmpBody implements HttpContent, ReadableStream, \IteratorAggregate
             $this->offset = ftell($body);
             $this->length = stream_get_meta_data($body)['seekable'] ? fstat($body)['size'] ?? -1 : -1;
             $this->body = new ReadableResourceStream($body);
+            $this->resource = $body;
         } elseif (\is_string($body)) {
             $this->length = \strlen($body);
             $this->body = new ReadableBuffer($body);
@@ -135,14 +138,24 @@ class AmpBody implements HttpContent, ReadableStream, \IteratorAggregate
             return $body;
         }
 
+        $read = null !== $body->uploaded;
         $body->uploaded = null;
-
-        if ($body->body instanceof ReadableResourceStream && !$body->body->isClosed()) {
-            fseek($body->body->getResource(), $body->offset);
-        }
 
         if ($body->body instanceof ReadableBuffer) {
             return new $body($body->content, $body->info, $body->onProgress);
+        }
+
+        if (!$read) {
+            return $body;
+        }
+
+        if (!\is_resource($body->resource) || !stream_get_meta_data($body->resource)['seekable'] || 0 !== fseek($body->resource, $body->offset)) {
+            throw new TransportException(\sprintf('Cannot follow the redirect to "%s": the request body cannot be read again.', $body->info['url']));
+        }
+
+        if ($body->body->isClosed()) {
+            // amphp closes its stream when it reaches the end of the resource, but it leaves the resource open
+            $body->body = new ReadableResourceStream($body->resource);
         }
 
         return $body;

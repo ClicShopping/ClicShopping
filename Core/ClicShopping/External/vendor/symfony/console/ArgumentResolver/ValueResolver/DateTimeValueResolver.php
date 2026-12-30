@@ -56,7 +56,7 @@ final class DateTimeValueResolver implements ValueResolverInterface
         $class = \DateTimeInterface::class === $type->getName() ? \DateTimeImmutable::class : $type->getName();
 
         if ($member->isVariadic()) {
-            return array_map(fn ($value) => $this->resolveDate($value, $class, $attribute?->format, $argumentName), (array) $value);
+            return array_map(fn ($value) => $this->resolveDate($value, $class, $attribute?->format, $argumentName, $member), (array) $value);
         }
 
         if (null === $value || '' === $value) {
@@ -69,13 +69,13 @@ final class DateTimeValueResolver implements ValueResolverInterface
             $value = $this->clock->now();
         }
 
-        return [$this->resolveDate($value, $class, $attribute?->format, $argumentName)];
+        return [$this->resolveDate($value, $class, $attribute?->format, $argumentName, $member)];
     }
 
     /**
      * @param class-string<\DateTimeImmutable>|class-string<\DateTime> $class
      */
-    private function resolveDate(mixed $value, string $class, ?string $format, string $argumentName): \DateTimeInterface
+    private function resolveDate(mixed $value, string $class, ?string $format, string $argumentName, ReflectionMember $member): \DateTimeInterface
     {
         if ($value instanceof \DateTimeInterface) {
             return $value instanceof $class ? $value : $class::createFromInterface($value);
@@ -84,7 +84,7 @@ final class DateTimeValueResolver implements ValueResolverInterface
         if (null !== $format) {
             try {
                 $date = $class::createFromFormat($format, $value, $this->clock?->now()->getTimeZone());
-            } catch (\ValueError) {
+            } catch (\Exception|\ValueError) {
                 $date = false;
             }
 
@@ -100,14 +100,21 @@ final class DateTimeValueResolver implements ValueResolverInterface
             } catch (\Exception) {
                 $date = false;
             }
+
+            $parsed = date_parse($value);
+            if (\in_array('The parsed date was invalid', $parsed['warnings'], true) && false !== $parsed['year'] && $parsed['day'] <= 31) {
+                $date = false;
+            }
         }
 
         if (!$date) {
-            $message = \sprintf('Invalid date given for parameter "$%s".', $argumentName);
+            $message = \sprintf('Invalid date given for %s "$%s".', $member->getMemberName(), $argumentName);
             if ($format) {
                 $message .= \sprintf(' Expected format: "%s".', $format);
             }
-            $message .= ' Use #[MapDateTime(format: \'your-format\')] to specify a custom format.';
+            if ($member->isParameter()) {
+                $message .= ' Use #[MapDateTime(format: \'your-format\')] to specify a custom format.';
+            }
 
             throw new \RuntimeException($message);
         }

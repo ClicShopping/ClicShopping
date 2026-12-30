@@ -117,7 +117,12 @@ final class NativeResponse implements ResponseInterface, StreamableInterface
     {
         $url = $this->url;
 
-        set_error_handler(function ($type, $msg) use (&$url) {
+        $previous = set_error_handler(function ($type, $msg, $file, $line) use (&$url, &$previous) {
+            // Only the warnings and notices of the native calls below and of the DNS lookup are connection failures
+            if (!((\E_WARNING | \E_NOTICE) & $type) || !\in_array($file, [__FILE__, \dirname(__DIR__).\DIRECTORY_SEPARATOR.'HttpClientTrait.php'], true)) {
+                return $previous ? $previous($type, $msg, $file, $line) : false;
+            }
+
             if (\E_NOTICE !== $type || 'fopen(): Content-type not specified assuming application/x-www-form-urlencoded' !== $msg) {
                 throw new TransportException($msg);
             }
@@ -154,9 +159,27 @@ final class NativeResponse implements ResponseInterface, StreamableInterface
                 }
 
                 // Send request and follow redirects when needed
-                $this->handle = $h = fopen($url, 'r', false, $this->context);
+                if (!$this->handle = $h = fopen($url, 'r', false, $this->context)) {
+                    throw new TransportException(\sprintf('Connection could not be established for "%s".', implode('', $this->info['url'])));
+                }
+
+                self::addResponseHeaders(stream_get_meta_data($h)['wrapper_data'], $this->info, $this->headers, $this->info['debug']);
+
+                // fopen() skips one informational response at most
+                while (100 <= $this->info['http_code'] && 200 > $this->info['http_code'] && 101 !== $this->info['http_code']) {
+                    $responseHeaders = [];
+                    while (false !== ($line = fgets($h)) && '' !== $line = rtrim($line, "\r\n")) {
+                        $responseHeaders[] = $line;
+                    }
+
+                    if (!$responseHeaders) {
+                        break;
+                    }
+
+                    self::addResponseHeaders($responseHeaders, $this->info, $this->headers, $this->info['debug']);
+                }
+
                 $meta = stream_get_meta_data($h);
-                self::addResponseHeaders($meta['wrapper_data'], $this->info, $this->headers, $this->info['debug']);
 
                 // fopen() doesn't fail when the connection closes or times out before the end of the headers
                 if ($meta['eof']) {
@@ -193,22 +216,18 @@ final class NativeResponse implements ResponseInterface, StreamableInterface
         stream_set_blocking($h, false);
         unset($this->context, $this->resolver);
 
-        if (isset($this->headers['content-length'])) {
-            $this->remaining = (int) $this->headers['content-length'][0];
-        } elseif ('chunked' === ($this->headers['transfer-encoding'][0] ?? null)) {
+        if ('HEAD' === $context['http']['method'] || \in_array($this->info['http_code'], [204, 304], true)) {
+            $this->remaining = 0;
+        } elseif ('chunked' === strtolower($this->headers['transfer-encoding'][0] ?? '')) {
+            // Transfer-Encoding overrides Content-Length, see RFC 9112 section 6.3
             $this->remaining = -1;
+        } elseif (isset($this->headers['content-length'])) {
+            $this->remaining = (int) $this->headers['content-length'][0];
         } else {
             $this->remaining = -2;
         }
 
         $this->multi->handlesActivity[$this->id] = [new FirstChunk()];
-
-        if ('HEAD' === $context['http']['method'] || \in_array($this->info['http_code'], [204, 304], true)) {
-            $this->multi->handlesActivity[$this->id][] = null;
-            $this->multi->handlesActivity[$this->id][] = null;
-
-            return;
-        }
 
         $host = parse_url($this->info['redirect_url'] ?? $this->url, \PHP_URL_HOST);
         $this->multi->lastTimeout = null;
@@ -299,7 +318,7 @@ final class NativeResponse implements ResponseInterface, StreamableInterface
                 $info['total_time'] = microtime(true) - $info['start_time'];
                 $info['starttransfer_time'] = $info['starttransfer_time'] ?: $info['total_time'];
 
-                if ($onProgress) {
+                if ($onProgress && ($hasActivity || $remaining)) {
                     try {
                         $onProgress(-1);
                     } catch (\Throwable $e) {

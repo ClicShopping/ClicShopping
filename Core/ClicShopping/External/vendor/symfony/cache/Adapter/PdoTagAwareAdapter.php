@@ -22,6 +22,7 @@ use Symfony\Component\Cache\Traits\PdoTrait;
 class PdoTagAwareAdapter extends AbstractTagAwareAdapter implements PruneableInterface
 {
     use PdoTrait {
+        doClear as private doClearItems;
         doSave as private doSaveItem;
         prune as private pruneItems;
     }
@@ -114,6 +115,12 @@ class PdoTagAwareAdapter extends AbstractTagAwareAdapter implements PruneableInt
     public function prune(): bool
     {
         return $this->pruneItems() && $this->pruneOrphanedTags();
+    }
+
+    protected function doClear(string $namespace): bool
+    {
+        // otherwise the tags would delete the items that are saved again under the same keys
+        return $this->doClearItems($namespace) && $this->pruneOrphanedTags();
     }
 
     protected function doSave(array $values, int $lifetime, array $addTagData = [], array $removeTagData = []): array
@@ -227,7 +234,7 @@ class PdoTagAwareAdapter extends AbstractTagAwareAdapter implements PruneableInt
             foreach ($idList as $index => $value) {
                 $stmt->bindValue($index + 2, $value, \PDO::PARAM_STR);
             }
-            $stmt->execute();
+            $this->executeInSavepoint($stmt->execute(...));
         }
 
         return true;
@@ -238,12 +245,21 @@ class PdoTagAwareAdapter extends AbstractTagAwareAdapter implements PruneableInt
         $placeholders = implode(',', array_fill(0, \count($tagIds), '?'));
 
         try {
-            $stmt = $this->getConnection()->prepare("DELETE FROM $this->table WHERE $this->idCol IN (SELECT $this->idCol FROM $this->tagsTable WHERE $this->tagCol IN ($placeholders))");
+            $statements = [
+                "DELETE FROM $this->table WHERE $this->idCol IN (SELECT $this->idCol FROM $this->tagsTable WHERE $this->tagCol IN ($placeholders))",
+                // otherwise the tags would delete the items that are saved again under the same keys,
+                // except the ones saved meanwhile, as an item is written before its tags
+                "DELETE FROM $this->tagsTable WHERE $this->tagCol IN ($placeholders) AND NOT EXISTS (SELECT 1 FROM $this->table WHERE $this->table.$this->idCol = $this->tagsTable.$this->idCol)",
+            ];
 
-            foreach ($tagIds as $index => $value) {
-                $stmt->bindValue($index + 1, $value, \PDO::PARAM_STR);
+            foreach ($statements as $sql) {
+                $stmt = $this->getConnection()->prepare($sql);
+
+                foreach ($tagIds as $index => $value) {
+                    $stmt->bindValue($index + 1, $value, \PDO::PARAM_STR);
+                }
+                $this->executeInSavepoint($stmt->execute(...));
             }
-            $stmt->execute();
         } catch (\PDOException $e) {
             if (!$this->isTableMissing($e)) {
                 throw $e;
@@ -259,7 +275,7 @@ class PdoTagAwareAdapter extends AbstractTagAwareAdapter implements PruneableInt
     private function pruneOrphanedTags(): bool
     {
         try {
-            $stmt = $this->prepareStatementWithFallback("DELETE FROM $this->tagsTable WHERE $this->idCol NOT IN (SELECT $this->idCol FROM $this->table)", function () {
+            $stmt = $this->prepareStatementWithFallback("DELETE FROM $this->tagsTable WHERE NOT EXISTS (SELECT 1 FROM $this->table WHERE $this->table.$this->idCol = $this->tagsTable.$this->idCol)", function () {
                 $this->createTagsTable();
             });
             $this->executeStatementWithFallback($stmt, function () {

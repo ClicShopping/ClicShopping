@@ -11,6 +11,7 @@
 
 namespace Symfony\Component\HttpClient\Internal;
 
+use Symfony\Component\HttpClient\Exception\InvalidArgumentException;
 use Symfony\Component\HttpClient\Response\StreamableInterface;
 
 /**
@@ -25,22 +26,38 @@ final class ArrayBodyCaster
      *
      * @param \Closure(resource): mixed $onStream Called with each stream, including the ones created from StreamableInterface values
      */
-    public static function cast(array $body, \Closure $onStream): array
+    public static function cast(array $body, \Closure $onStream, ?\SplObjectStorage $parents = null): array
     {
-        array_walk_recursive($body, static function (&$v) use ($onStream) {
-            if (\is_resource($v) || $v instanceof StreamableInterface) {
+        $result = [];
+        foreach ($body as $key => $v) {
+            if (\is_array($v)) {
+                if (null !== \ReflectionReference::fromArrayElement($body, $key)) {
+                    // Let PHP reject recursive arrays before descending into a reference.
+                    array_walk_recursive($v, static function () {});
+                }
+                $v = self::cast($v, $onStream, $parents);
+            } elseif (\is_resource($v) || $v instanceof StreamableInterface) {
                 $v = $onStream($v instanceof StreamableInterface ? $v->toStream(false) : $v);
             } elseif (\is_object($v)) {
                 if ($vars = get_object_vars($v)) {
-                    $v = self::cast($vars, $onStream);
+                    $parents ??= new \SplObjectStorage();
+                    if (isset($parents[$v])) {
+                        throw new InvalidArgumentException(\sprintf('Circular reference to "%s" in the request body.', $v::class));
+                    }
+
+                    $parents[$v] = true;
+                    $vars = self::cast($vars, $onStream, $parents);
+                    unset($parents[$v]);
+                    $v = $vars;
                 } elseif ($v instanceof \Stringable) {
                     $v = (string) $v;
                 } else {
                     $v = [];
                 }
             }
-        });
+            $result[$key] = $v;
+        }
 
-        return $body;
+        return $result;
     }
 }

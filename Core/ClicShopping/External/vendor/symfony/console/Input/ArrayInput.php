@@ -102,15 +102,18 @@ class ArrayInput extends Input
         foreach ($this->parameters as $param => $val) {
             if ($param && \is_string($param) && '-' === $param[0]) {
                 $glue = ('-' === $param[1]) ? '=' : ' ';
+                if (false === $val) {
+                    continue;
+                }
                 if (\is_array($val)) {
                     foreach ($val as $v) {
-                        $params[] = $param.('' != $v ? $glue.$this->escapeToken($v) : '');
+                        $params[] = $param.(null !== $v ? $glue.$this->escapeToken($v) : '');
                     }
                 } else {
-                    $params[] = $param.(true !== $val && '' != $val ? $glue.$this->escapeToken($val) : '');
+                    $params[] = $param.(true !== $val && null !== $val ? $glue.$this->escapeToken($val) : '');
                 }
             } else {
-                $params[] = \is_array($val) ? implode(' ', array_map($this->escapeToken(...), $val)) : $this->escapeToken($val);
+                $params[] = \is_array($val) ? implode(' ', \array_map($this->escapeToken(...), $val)) : $this->escapeToken($val);
             }
         }
 
@@ -283,8 +286,10 @@ class ArrayInput extends Input
                 if ($v) {
                     $tokens[] = $key;
                 }
-            } elseif (\in_array($v, [true, null, ''], true)) {
+            } elseif (true === $v || null === $v) {
                 $tokens[] = $key;
+            } elseif (false === $v) {
+                continue;
             } elseif ($short) {
                 $tokens[] = $key;
                 $tokens[] = $v;
