@@ -1,4 +1,6 @@
 version4.34
+- security: the MCP and Api accounts are no longer installed with a published key; create yours in the admin. Installed sites: run sql_upgrade/update_4_34.txt
+- security: the client address is REMOTE_ADDR only. Behind a reverse proxy, set mod_remoteip (Apache) or real_ip (nginx)
 - fix / bug
 - libraries updated
 version4.33

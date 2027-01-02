@@ -133,8 +133,6 @@ CREATE TABLE :table_api (
   PRIMARY KEY (api_id)
 ) CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT INTO clic_api VALUES(1, 'Default', 'd0a36b839700b60727fe13998e22aa0af197c61d8b371e26114c133ca51c4864bd0da73ad6d1e5090b02b55cff42b8a0cd23866e64e78fc8884eb6228d32f5e9d76bed468869dd89ee6bb8a3208c5077e88560d0bc238f67cfc732efcf5313a0cb361e297c29c8d82d050d770ed7dee972af6445e801fa9af12e3d478bf5346a', 1, '2022-09-18 14:25:54', '2022-09-18 14:25:54');
-
 CREATE TABLE :table_api_ip (
   api_ip_id int NOT NULL auto_increment,
   api_id int NOT NULL,

@@ -1,0 +1,8 @@
+##SECURITY - to run on every installed site. The 'RagBI' MCP account and the 'Default' Api account were installed with a key
+##published in this repository. An account still carrying it gets a new random key and loses its open sessions.
+##Afterwards: read the new key in the admin (MCP / Api) and give it to the external clients that used the old one.
+##The published key is recognised by its SHA-256 digest. MariaDB 10.10 or later (RANDOM_BYTES).
+DELETE s FROM clic_mcp_session s JOIN clic_mcp m ON m.mcp_id = s.mcp_id WHERE SHA2(m.mcp_key, 256) = '9c7f60561a7418364308d44808a039a9971394fff268be9d6d818b42fe230cd3';
+UPDATE clic_mcp SET mcp_key = LOWER(HEX(RANDOM_BYTES(128))), date_modified = NOW() WHERE SHA2(mcp_key, 256) = '9c7f60561a7418364308d44808a039a9971394fff268be9d6d818b42fe230cd3';
+DELETE s FROM clic_api_session s JOIN clic_api a ON a.api_id = s.api_id WHERE SHA2(a.api_key, 256) = '9c7f60561a7418364308d44808a039a9971394fff268be9d6d818b42fe230cd3';
+UPDATE clic_api SET api_key = LOWER(HEX(RANDOM_BYTES(128))), date_modified = NOW() WHERE SHA2(api_key, 256) = '9c7f60561a7418364308d44808a039a9971394fff268be9d6d818b42fe230cd3';
