@@ -647,8 +647,6 @@ INSERT INTO ai_models_name VALUES(9, 6, 'qwen/qwen3.6-35b-a3b', 'LM Studio Qwen3
 INSERT INTO ai_models_name VALUES(10, 6, 'openai/gpt-oss-120b', 'LM Studio GPT-OSS 120B', '120K context, reasoning, local', 0, 0, 0, 0.0000, 0.0000, 120000, 1, 120, '2026-07-04 23:39:35', '2026-07-04 23:39:35', 0);
 
 
-INSERT INTO api VALUES(1, 'Default', 'd0a36b839700b60727fe13998e22aa0af197c61d8b371e26114c133ca51c4864bd0da73ad6d1e5090b02b55cff42b8a0cd23866e64e78fc8884eb6228d32f5e9d76bed468869dd89ee6bb8a3208c5077e88560d0bc238f67cfc732efcf5313a0cb361e297c29c8d82d050d770ed7dee972af6445e801fa9af12e3d478bf5346a', 0, '2022-09-18 14:25:54', '2022-09-18 14:25:54', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO api_ip VALUES(1, 1, '127.0.0.1', 'localhost');
 
 INSERT INTO banners VALUES(1, 'Logo', '', 'logos/others/logo_clicshopping.webp', 'Default_multi_template_logo', '_self', '', 0, NULL, NULL, '2018-07-30 18:11:20', NULL, 1, 0, 99, 'Logo', NULL);
 
@@ -2165,8 +2163,6 @@ INSERT INTO manufacturers_info VALUES(5, 1, '', 0, NULL, NULL, NULL, NULL, NULL)
 INSERT INTO manufacturers_info VALUES(5, 2, '', 0, NULL, NULL, NULL, NULL, NULL);
 
 
-INSERT INTO mcp VALUES(1, 'RagBI', 'd0a36b839700b60727fe13998e22aa0af197c61d8b371e26114c133ca51c4864bd0da73ad6d1e5090b02b55cff42b8a0cd23866e64e78fc8884eb6228d32f5e9d76bed468869dd89ee6bb8a3208c5077e88560d0bc238f67cfc732efcf5313a0cb361e297c29c8d82d050d770ed7dee972af6445e801fa9af12e3d478bf5346a', 1, '2025-10-05 13:02:04', NULL, 1, 0, 0, 0, 0, 'localhost', 1234, 0, 20, 1000, 300, 7, 0, NULL, NULL);
-INSERT INTO mcp_ip VALUES(1, 1, '127.0.0.1', 'localhost');
 
 
 INSERT INTO orders_status VALUES(1, 1, 'Pending', 'Order recorded but not yet handled. Counts as a sale in revenue; not yet shipped or delivered.', 1, 1, 0, 0, 1);

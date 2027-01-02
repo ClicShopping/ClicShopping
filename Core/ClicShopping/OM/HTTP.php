@@ -287,21 +287,8 @@ class HTTP
 
   public static function getIpAddress(bool $to_int = false): string
   {
-    $ip = null;
-
-    // Priorité aux proxys
-    if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
-      $ips = array_map('trim', explode(',', $_SERVER['HTTP_X_FORWARDED_FOR']));
-      $ip = $ips[0]; // IP client réel
-    } elseif (!empty($_SERVER['HTTP_CLIENT_IP'])) {
-      $ip = $_SERVER['HTTP_CLIENT_IP'];
-    } elseif (!empty($_SERVER['HTTP_X_CLUSTER_CLIENT_IP'])) {
-      $ip = $_SERVER['HTTP_X_CLUSTER_CLIENT_IP'];
-    } elseif (!empty($_SERVER['HTTP_PROXY_USER'])) {
-      $ip = $_SERVER['HTTP_PROXY_USER'];
-    } elseif (!empty($_SERVER['REMOTE_ADDR'])) {
-      $ip = $_SERVER['REMOTE_ADDR'];
-    }
+    // REMOTE_ADDR only: forwarding headers are client-forged unless read behind a trusted proxy.
+    $ip = $_SERVER['REMOTE_ADDR'] ?? null;
 
     // Validation IP (IPv4 ou IPv6)
     if (empty($ip) || !IpAddress::execute($ip, 'any')) {
@@ -323,26 +310,17 @@ class HTTP
   /**
    * Retrieves the name of the internet service provider (ISP) for the customer based on their IP address.
    *
-   * This method checks various server variables to determine the client's IP address, prioritizing
-   * proxy headers if present. It then performs a reverse DNS lookup to obtain the hostname associated
+   * This method reads the client's IP address (getIpAddress()), then performs a reverse DNS lookup to obtain the hostname associated
    * with the IP address and extracts a simplified provider name from it.
    *
    * @return string The name of the internet service provider or 'Unknown or localhost' if the IP is not defined or is localhost.
    */
   public static function getProviderNameCustomer(): string
   {
-    $ip = null;
-
-    // Priorité aux proxies si présents
-    if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
-      $ips = array_map('trim', explode(',', $_SERVER['HTTP_X_FORWARDED_FOR']));
-      $ip = $ips[0]; // IP réelle du client
-    } elseif (!empty($_SERVER['REMOTE_ADDR'])) {
-      $ip = $_SERVER['REMOTE_ADDR'];
-    }
+    $ip = static::getIpAddress();
 
     // IP non définie ou localhost
-    if (empty($ip) || $ip === '::1' || $ip === '127.0.0.1') {
+    if ($ip === '0.0.0.0' || $ip === '::1' || $ip === '127.0.0.1') {
       return 'Unknown or localhost';
     }
 
