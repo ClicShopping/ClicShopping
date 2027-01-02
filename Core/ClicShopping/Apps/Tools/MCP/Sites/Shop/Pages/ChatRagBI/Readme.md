@@ -16,6 +16,6 @@ report
 
 
 example
-curl -X POST "http://localhost/clicshopping_test/index.php?mcp&ChatRagBI&action=query"   -H "Authorization: Basic UmFnQkk6ZDBhMzZiODM5NzAwYjYwNzI3ZmUxMzk5OGUyMmFhMGFmMTk3YzYxZDhiMzcxZTI2MTE0YzEzM2NhNTFjNDg2NGJkMGRhNzNhZDZkMWU1MDkwYjAyYjU1Y2ZmNDJiOGEwY2QyMzg2NmU2NGU3OGZjODg4NGViNjIyOGQzMmY1ZTlkNzZiZWQ0Njg4NjlkZDg5ZWU2YmI4YTMyMDhjNTA3N2U4ODU2MGQwYmMyMzhmNjdjZmM3MzJlZmNmNTMxM2EwY2IzNjFlMjk3YzI5YzhkODJkMDUwZDc3MGVkN2RlZTk3MmFmNjQ0NWU4MDFmYTlhZjEyZTNkNDc4YmY1MzQ2YQ=="   -H "Content-Type: application/json"   -d '{"message":"liste les produits","queryType":"analytics"}'
+curl -X POST "http://localhost/clicshopping_test/index.php?mcp&ChatRagBI&action=query"   -H "Authorization: Basic <base64 of username:mcp_key>"   -H "Content-Type: application/json"   -d '{"message":"liste les produits","queryType":"analytics"}'
 
 To use LmStudio, use the port 41343 - localhost:41343 as server

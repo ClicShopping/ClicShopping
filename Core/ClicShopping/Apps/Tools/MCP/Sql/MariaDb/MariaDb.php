@@ -123,7 +123,6 @@ CREATE TABLE :table_mcp (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
-INSERT INTO :table_mcp  VALUES (NULL, 'RagBI', 'd0a36b839700b60727fe13998e22aa0af197c61d8b371e26114c133ca51c4864bd0da73ad6d1e5090b02b55cff42b8a0cd23866e64e78fc8884eb6228d32f5e9d76bed468869dd89ee6bb8a3208c5077e88560d0bc238f67cfc732efcf5313a0cb361e297c29c8d82d050d770ed7dee972af6445e801fa9af12e3d478bf5346a', '1', '2025-10-05 13:02:04.000000', '1', '0', '0', '0', '0');
 ALTER TABLE :table_mcp  ADD PRIMARY KEY (`mcp_id`),
 ADD KEY `idx_mcp_id` (`mcp_id`);
 
@@ -142,8 +141,6 @@ CREATE TABLE :table_mcp_ip (
   `ip` varchar(40) NOT NULL,
   `comment` varchar(255) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-INSERT INTO :table_mcp_ip VALUES(1, 1, '127.0.0.1', 'localhost');
 
 ALTER TABLE :table_mcp_ip  ADD PRIMARY KEY (`mcp_ip_id`),  ADD KEY `idx_mcp_ip_id` (`mcp_ip_id`);
 ALTER TABLE :table_mcp_ip MODIFY `mcp_ip_id` int(11) NOT NULL AUTO_INCREMENT;
